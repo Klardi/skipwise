@@ -1,0 +1,26 @@
+#!/bin/sh
+# Block the commit if it would add a secret, or if lint, typecheck or tests fail.
+
+# 1. Never commit an env file (the .env.example template is allowed).
+env_files=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$')
+if [ -n "$env_files" ]; then
+  echo "pre-commit: refusing to commit env files:" >&2
+  echo "$env_files" >&2
+  exit 1
+fi
+
+# 2. Scan only the lines this commit adds for things that look like secrets.
+secret_pattern='sk-ant-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{32,}|gh[pousr]_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(api[_-]?key|secret|token|password)["'"'"']?[[:space:]]*[:=][[:space:]]*["'"'"']?[A-Za-z0-9_/+=-]{20,}'
+hits=$(git diff --cached -U0 --diff-filter=ACMR | grep -E '^\+' | grep -v '^+++' | grep -Ei -e "$secret_pattern")
+if [ -n "$hits" ]; then
+  count=$(echo "$hits" | wc -l | tr -d ' ')
+  echo "pre-commit: $count staged line(s) look like a secret; inspect with git diff --cached." >&2
+  exit 1
+fi
+
+# 3. Same definition of green as the Makefile.
+echo "pre-commit: running make check"
+if ! make check; then
+  echo "pre-commit: make check failed, commit blocked." >&2
+  exit 1
+fi

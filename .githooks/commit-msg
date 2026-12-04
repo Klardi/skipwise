@@ -1,0 +1,8 @@
+#!/bin/sh
+# Warn (never block) when a commit message has no "Decision: Dn" trailer.
+# Not every commit carries out a decision; this is a reminder, not a gate.
+if ! grep -Eq '^Decision: D[0-9]+$' "$1"; then
+  echo "commit-msg: no 'Decision: Dn' trailer. Fine if this commit carries out no decision;" >&2
+  echo "commit-msg: amending is not allowed, so tag the next commit for it instead." >&2
+fi
+exit 0

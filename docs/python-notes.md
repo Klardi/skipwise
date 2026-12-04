@@ -16,3 +16,7 @@ One line per idiom that differs from JS or PHP, added in the commit that first u
 
 - pytest finds `test_*.py` files and `test_*` functions by name; no test classes, no `describe()` blocks needed.
 - Plain `assert` is how pytest asserts; it rewrites the statement to show both sides on failure, no `expect()` / `assertEquals()`.
+
+## Git hooks
+
+- Hooks live in `.githooks/` and `make install` runs `git config core.hooksPath .githooks`, the dependency-free stand-in for husky (JS) or captainhook (PHP).
