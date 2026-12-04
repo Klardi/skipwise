@@ -59,6 +59,18 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Looking back:** would you decide the same way? What would you change with more time?
 -->
 
+### D1. Build in Python, not PHP
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** my home stacks are JavaScript and PHP. Python and PHP are both in my Close tier, so I had to pick one.
+- **Options considered:** PHP (home stack, near-zero learning cost); Python (close tier, new to me).
+- **Choice:** Python 3.12+ (developed on 3.13), managed with uv.
+- **Why:** PHP would not take me beyond my stack. Python's typed ecosystem (Pydantic, FastAPI, mypy) maps well to how I already write typed PHP and TypeScript, and the Anthropic SDK is first class in Python. Trade-off: I lose fluency and learn idioms as I go, tracked in `docs/python-notes.md`.
+- **Agent's role:** I chose the stack. The agent scaffolded the uv package and removed the personal author metadata `uv init` adds by default.
+- **Commits:** filled in as I go
+- **Looking back:** _to fill in at the end_
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
