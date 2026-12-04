@@ -71,6 +71,18 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Commits:** filled in as I go
 - **Looking back:** _to fill in at the end_
 
+### D2. Tooling: uv, ruff, strict mypy, pytest and git hooks
+
+- **When:** day 1
+- **Area:** tooling
+- **Context:** judges score how idiomatic the Python is and I am new to Python, so the tools have to catch what I would miss. The coding agent also needs fast, automatic feedback.
+- **Options considered:** pip + venv with black, flake8 and isort as separate tools; the same uv + ruff setup with mypy at its default level; uv with ruff (lint + format) and mypy `--strict`.
+- **Choice:** uv for env and lockfile, ruff for lint and format, mypy `--strict`, pytest, and one `make check` that runs all three. A versioned pre-commit hook runs it and scans staged changes for secrets; a commit-msg hook warns (never blocks) when the `Decision: Dn` trailer is missing.
+- **Why:** strict typing is the closest match to how I write TypeScript, and uv and ruff are fast enough to run on every edit and commit. One `make check` gives me, the agent and the git hook the same definition of "green". The trailer hook only warns: not every commit carries out a decision, and since amending is banned a block would only cost a retry. Trade-off: strict mypy needs extra annotations and sometimes fights library typing.
+- **Agent's role:** I chose the toolchain and the warn-only trailer hook. The agent wrote the config and the Makefile, and kept pytest-asyncio and the pydantic mypy plugin out until code needs them.
+- **Commits:** filled in as I go
+- **Looking back:** _to fill in at the end_
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

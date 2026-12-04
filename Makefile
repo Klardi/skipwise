@@ -1,0 +1,27 @@
+.PHONY: help install hooks test lint format typecheck check
+
+help: ## List the targets
+	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
+
+install: ## Install runtime and dev dependencies, enable the git hooks
+	uv sync
+	git config core.hooksPath .githooks
+
+hooks: ## Point git at the versioned hooks in .githooks/
+	git config core.hooksPath .githooks
+
+test: ## Run the test suite
+	uv run pytest
+
+lint: ## Check formatting and lint rules
+	uv run ruff format --check .
+	uv run ruff check .
+
+format: ## Apply formatting and safe lint fixes
+	uv run ruff format .
+	uv run ruff check --fix .
+
+typecheck: ## Strict static type check
+	uv run mypy
+
+check: lint typecheck test ## Everything CI would run; run before every commit
