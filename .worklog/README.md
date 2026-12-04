@@ -35,17 +35,18 @@ The first command should list the commits for that decision. The second should s
 
 | | |
 |---|---|
-| Stack you built in | |
-| Interface (API, CLI, UI, other) | |
-| Coding agent(s) and model(s) | |
-| LLM used in the agent feature | |
-| Extensions built, if any | |
+| Stack you built in | Python 3.12+ |
+| Interface (API, CLI, UI, other) | to be decided (logged as a decision when built) |
+| Coding agent(s) and model(s) | Claude Code with Claude Opus 5.5 (`claude-opus-5-5`) |
+| LLM used in the agent feature | Anthropic API (Claude), with a deterministic fallback when the call fails |
+| Extensions built, if any | None yet |
 
 ## Decisions
 
-Copy the block below once per decision.
+Entries are added with the `/decision` slash command, which copies this template:
 
-### D1. Title of the decision
+<!-- DECISION TEMPLATE
+### DN. Title of the decision
 
 - **When:** day 1, 2, 3, 4 or 5
 - **Area:** for example architecture, data, testing, tooling, interface, agent setup
@@ -54,26 +55,9 @@ Copy the block below once per decision.
 - **Choice:** what you went with
 - **Why:** the reasons, including trade-offs you accepted
 - **Agent's role:** what you asked your coding agent to do here, and where you steered, corrected or overruled it
-- **Commits:** short hashes of the commits tagged `Decision: D1`, filled in as you go
+- **Commits:** short hashes of the commits tagged `Decision: DN`, filled in as you go
 - **Looking back:** would you decide the same way? What would you change with more time?
-
----
-
-### Example
-
-*Delete this example before you submit.*
-
-### D1. Use one shared formatter config instead of editor defaults
-
-- **When:** day 1
-- **Area:** tooling
-- **Context:** files written by the agent and by me were formatted differently, which made diffs noisy.
-- **Options considered:** rely on editor defaults; add a formatter with a config file in the repo.
-- **Choice:** a formatter with a config file, run before every commit.
-- **Why:** clean diffs make the agent's changes easier to review. Trade-off: one extra setup step.
-- **Agent's role:** I asked the agent to add the config and reformat the repo, then checked that only whitespace changed.
-- **Commits:** `a1b2c3d`, `e4f5a6b`
-- **Looking back:** same choice. I'd set it up before the first commit next time.
+-->
 
 ## Anything else
 
