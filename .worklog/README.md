@@ -83,6 +83,18 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Commits:** filled in as I go
 - **Looking back:** _to fill in at the end_
 
+### D3. Agent setup: one AGENTS.md, Claude Code hooks and a /decision skill
+
+- **When:** day 1
+- **Area:** agent setup
+- **Context:** the coding agent writes most of the code, so its rules and feedback loop decide the quality. Judges also review the agent files.
+- **Options considered:** everything in CLAUDE.md with no hooks or skills; a shared AGENTS.md with formatting left to the pre-commit hook; AGENTS.md plus a PostToolUse ruff hook and a `/decision` skill.
+- **Choice:** AGENTS.md is the single rules file (CLAUDE.md only imports it), a PostToolUse hook runs ruff on every edited `.py` file, and `/decision` drafts the next log entry but never commits.
+- **Why:** AGENTS.md plus hooks and `/decision` is the best choice for our setup. We can use this setup to plan and then make the right decisions. One rules file is good enough. The skill drafts only, so each entry lands in the same commit as the code that carries it out. Trade-off: a little more config to maintain.
+- **Agent's role:** the agent proposed the options and wrote the files. I picked the setup and kept the skill draft-only.
+- **Commits:** filled in as I go
+- **Looking back:** _to fill in at the end_
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
