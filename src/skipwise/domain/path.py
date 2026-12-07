@@ -5,7 +5,7 @@ from graphlib import TopologicalSorter
 
 from pydantic import BaseModel, ConfigDict
 
-from skipwise.domain.gaps import SkillGap
+from skipwise.domain.gaps import GapOrigin, SkillGap, join_names
 from skipwise.domain.levels import HOURS_TO_REACH, KnownLevel, SkillLevel
 from skipwise.domain.skills import SkillGraph, SkillId
 from skipwise.domain.transfer import TransferSource
@@ -29,10 +29,19 @@ class PathStep(BaseModel):
     requires: tuple[SkillId, ...] = ()
     transfer: tuple[TransferSource, ...] = ()
     reason: str = ""
+    origin: GapOrigin = GapOrigin.GOAL
+    needed_for: tuple[str, ...] = ()
 
     @property
     def hours_saved(self) -> int:
         return self.base_hours - self.est_hours
+
+    @property
+    def why(self) -> str:
+        """Why this step is in the path, in one sentence."""
+        if self.origin is GapOrigin.PREREQUISITE or not self.needed_for:
+            return self.reason
+        return f"{self.reason} Also the foundation for {join_names(self.needed_for)}."
 
 
 def experience_factor(years: int) -> float:
@@ -78,6 +87,8 @@ def build_path(
             requires=tuple(a.id for a in graph.ancestors(gap.skill_id) if a.id in in_path),
             transfer=gap.transfer,
             reason=gap.reason,
+            origin=gap.origin,
+            needed_for=gap.needed_for,
         )
         for gap in gaps
     }

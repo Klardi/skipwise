@@ -67,3 +67,25 @@ def test_a_php_developer_gets_a_shorter_path(graph: SkillGraph, pairs: TransferP
     assert sum(s.est_hours for s in php_dev) < sum(s.est_hours for s in newcomer)
     assert all(s.hours_saved > 0 for s in php_dev)
     assert all(s.hours_saved == 0 for s in newcomer)
+
+
+def test_each_step_says_why_it_is_in_the_path(graph: SkillGraph, pairs: TransferPairs) -> None:
+    target = [
+        SkillRequirement(skill_id=FASTAPI, target_level=3, reason="Your goal mentions FastAPI."),
+        SkillRequirement(skill_id=DJANGO, target_level=2, reason="Your goal mentions Django."),
+    ]
+    path = build_path(analyze_gaps({}, target, GapAdjustments(), graph, pairs).gaps, graph)
+    why = {s.name: s.why for s in path}
+    assert why["Python"] == "Foundation for Django and FastAPI."
+    assert why["FastAPI"] == "Your goal mentions FastAPI."
+
+
+def test_a_goal_skill_that_is_also_a_foundation_says_both(
+    graph: SkillGraph, pairs: TransferPairs
+) -> None:
+    target = [
+        SkillRequirement(skill_id=PYTHON, target_level=4, reason="Your goal mentions Python."),
+        SkillRequirement(skill_id=FASTAPI, target_level=3, reason="Your goal mentions FastAPI."),
+    ]
+    path = build_path(analyze_gaps({}, target, GapAdjustments(), graph, pairs).gaps, graph)
+    assert path[0].why == "Your goal mentions Python. Also the foundation for FastAPI."

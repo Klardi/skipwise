@@ -4,9 +4,11 @@ import pytest
 
 from skipwise.domain.gaps import (
     GapAdjustments,
+    GapGroup,
     GapOrigin,
     GapStatus,
     analyze_gaps,
+    join_names,
     prerequisite_level,
 )
 from skipwise.domain.goals import SkillRequirement
@@ -99,3 +101,41 @@ def test_adding_undoes_a_removal_and_back() -> None:
 @pytest.mark.parametrize(("child", "parent"), [(1, 2), (2, 2), (3, 2), (4, 3), (5, 4)])
 def test_prerequisite_level(child: int, parent: int) -> None:
     assert prerequisite_level(child) == parent
+
+
+def test_prerequisite_names_every_skill_that_needs_it(
+    graph: SkillGraph, pairs: TransferPairs
+) -> None:
+    analysis = analyze_gaps({}, [req(FASTAPI, 3), req(DJANGO, 3)], NO_EDITS, graph, pairs)
+    python = next(g for g in analysis.gaps if g.skill_id == PYTHON)
+    assert python.needed_for == ("Django", "FastAPI")
+    assert python.reason == "Foundation for Django and FastAPI."
+
+
+def test_direct_ask_also_records_what_depends_on_it(
+    graph: SkillGraph, pairs: TransferPairs
+) -> None:
+    analysis = analyze_gaps({}, [req(PYTHON, 4), req(FASTAPI, 3)], NO_EDITS, graph, pairs)
+    python = next(g for g in analysis.gaps if g.skill_id == PYTHON)
+    assert (python.origin, python.reason, python.needed_for) == (
+        GapOrigin.GOAL,
+        "test",
+        ("FastAPI",),
+    )
+
+
+def test_gaps_are_grouped_by_head_start_then_level(graph: SkillGraph, pairs: TransferPairs) -> None:
+    known = {LARAVEL: 4, DOCKER: 1}
+    goal = [req(FASTAPI, 3), req(DOCKER, 3), req(PYTHON, 3)]
+    groups = analyze_gaps(known, goal, NO_EDITS, graph, pairs).grouped()
+    assert [g.name for g in groups[GapGroup.HEAD_START]] == ["FastAPI"]
+    assert [g.name for g in groups[GapGroup.PARTIAL]] == ["Docker"]
+    assert [g.name for g in groups[GapGroup.MISSING]] == ["Python"]
+    assert list(groups) == [GapGroup.MISSING, GapGroup.PARTIAL, GapGroup.HEAD_START]
+
+
+@pytest.mark.parametrize(
+    ("names", "joined"), [(["A"], "A"), (["A", "B"], "A and B"), (["A", "B", "C"], "A, B and C")]
+)
+def test_join_names(names: list[str], joined: str) -> None:
+    assert join_names(names) == joined

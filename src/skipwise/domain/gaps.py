@@ -1,5 +1,6 @@
 """Gap analysis: which skills a goal needs that the profile does not have yet."""
 
+from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from enum import StrEnum
 from typing import Self
@@ -21,6 +22,14 @@ class GapOrigin(StrEnum):
 class GapStatus(StrEnum):
     MISSING = "missing"  # current level 0
     PARTIAL = "partial"  # some level, below target
+
+
+class GapGroup(StrEnum):
+    """How a gap is shown: a head start beats a partial level, which beats nothing."""
+
+    HEAD_START = "head-start"  # a known skill transfers to it
+    PARTIAL = "partial"  # some level already, no transfer
+    MISSING = "missing"  # starting from zero, no transfer
 
 
 class GapAdjustments(BaseModel):
@@ -58,11 +67,18 @@ class SkillGap(BaseModel):
     target_level: KnownLevel
     origin: GapOrigin
     reason: str
+    needed_for: tuple[str, ...] = ()
     transfer: tuple[TransferSource, ...] = ()
 
     @property
     def status(self) -> GapStatus:
         return GapStatus.MISSING if self.current_level == SkillLevel.NONE else GapStatus.PARTIAL
+
+    @property
+    def group(self) -> GapGroup:
+        if self.transfer:
+            return GapGroup.HEAD_START
+        return GapGroup.PARTIAL if self.status is GapStatus.PARTIAL else GapGroup.MISSING
 
 
 class MetRequirement(BaseModel):
@@ -82,6 +98,26 @@ class GapAnalysis(BaseModel):
     gaps: tuple[SkillGap, ...]
     met: tuple[MetRequirement, ...]
 
+    def grouped(self) -> dict[GapGroup, tuple[SkillGap, ...]]:
+        """Gaps by group, in display order: missing, partly there, head start."""
+        order = (GapGroup.MISSING, GapGroup.PARTIAL, GapGroup.HEAD_START)
+        return {group: tuple(g for g in self.gaps if g.group is group) for group in order}
+
+
+class EffectiveRequirement(BaseModel):
+    """A requirement after prerequisites and user edits, with where it came from."""
+
+    model_config = ConfigDict(frozen=True)
+
+    requirement: SkillRequirement
+    origin: GapOrigin
+    needed_for: tuple[str, ...] = ()
+
+
+def join_names(names: Sequence[str]) -> str:
+    """'A', 'A and B', 'A, B and C'."""
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
 
 def prerequisite_level(child_target: int) -> int:
     """A parent skill is needed one level below the child, but at least Beginner."""
@@ -92,12 +128,13 @@ def effective_requirements(
     goal_requirements: Sequence[SkillRequirement],
     adjustments: GapAdjustments,
     graph: SkillGraph,
-) -> tuple[tuple[SkillRequirement, GapOrigin], ...]:
+) -> tuple[EffectiveRequirement, ...]:
     """Goal and added skills, plus their graph ancestors as prerequisites, minus removed ones.
 
     Removing a skill also stops the walk up to its own ancestors from that branch. A skill
     the goal (or the user) asks for directly keeps that origin and reason, even when it is
-    also a prerequisite of another skill.
+    also a prerequisite of another skill. `needed_for` names every asked-for skill that
+    depends on it.
     """
     direct = [
         (r, origin)
@@ -109,22 +146,35 @@ def effective_requirements(
     for req, origin in direct:
         origins.setdefault(req.skill_id, origin)
 
+    dependents: defaultdict[SkillId, list[str]] = defaultdict(list)
     prerequisites: list[SkillRequirement] = []
     for req, _ in direct:
+        name = graph.get(req.skill_id).name
         for ancestor in graph.ancestors(req.skill_id):
             if ancestor.id in adjustments.removed:
                 break
+            if name not in dependents[ancestor.id]:
+                dependents[ancestor.id].append(name)
             prerequisites.append(
                 SkillRequirement(
-                    skill_id=ancestor.id,
-                    target_level=prerequisite_level(req.target_level),
-                    reason=f"Foundation for {graph.get(req.skill_id).name}.",
+                    skill_id=ancestor.id, target_level=prerequisite_level(req.target_level)
                 )
             )
             origins.setdefault(ancestor.id, GapOrigin.PREREQUISITE)
 
-    merged = merge_requirements([req for req, _ in direct] + prerequisites)
-    return tuple((req, origins[req.skill_id]) for req in merged)
+    effective: list[EffectiveRequirement] = []
+    for merged in merge_requirements([req for req, _ in direct] + prerequisites):
+        needed_for = tuple(sorted(dependents.get(merged.skill_id, ())))
+        origin = origins[merged.skill_id]
+        req = (
+            merged.model_copy(update={"reason": f"Foundation for {join_names(needed_for)}."})
+            if origin is GapOrigin.PREREQUISITE
+            else merged
+        )
+        effective.append(
+            EffectiveRequirement(requirement=req, origin=origin, needed_for=needed_for)
+        )
+    return tuple(effective)
 
 
 def analyze_gaps(
@@ -137,7 +187,8 @@ def analyze_gaps(
     """Every required skill the profile is below target on (foundations first), and the rest."""
     gaps: list[SkillGap] = []
     met: list[MetRequirement] = []
-    for req, origin in effective_requirements(goal_requirements, adjustments, graph):
+    for eff in effective_requirements(goal_requirements, adjustments, graph):
+        req = eff.requirement
         current = SkillLevel(known.get(req.skill_id, 0))
         name = graph.get(req.skill_id).name
         if current >= req.target_level:
@@ -156,8 +207,9 @@ def analyze_gaps(
                 name=name,
                 current_level=current,
                 target_level=req.target_level,
-                origin=origin,
+                origin=eff.origin,
                 reason=req.reason,
+                needed_for=eff.needed_for,
                 transfer=transfer_sources(req.skill_id, known, graph, pairs),
             )
         )
