@@ -1,11 +1,14 @@
 """Repository: domain models survive a round trip through SQLite."""
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
+from sqlalchemy import text
 from sqlmodel import Session
 
 from skipwise.db.repository import (
+    OutdatedSchemaError,
     ProfileNotFoundError,
     create_profile,
     create_tables,
@@ -110,3 +113,11 @@ def test_last_change_round_trip(session: Session, profile: SkillProfile) -> None
     save_last_change(session, profile_id, change)
     session.commit()
     assert get_last_change(session, profile_id) == change
+
+
+def test_an_outdated_database_is_refused_with_a_clear_message(tmp_path: Path) -> None:
+    engine = make_engine(f"sqlite:///{tmp_path / 'old.db'}")
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE profile (id INTEGER PRIMARY KEY, display_name TEXT)"))
+    with pytest.raises(OutdatedSchemaError, match="Delete it"):
+        create_tables(engine)

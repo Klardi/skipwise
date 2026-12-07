@@ -25,6 +25,7 @@ class SkillProfile(BaseModel):
 
     display_name: str = Field(default="", max_length=80)
     years_experience: int = Field(default=0, ge=0, le=60)
+    hours_per_week: int = Field(default=6, ge=1, le=80)
     skills: tuple[KnownSkill, ...] = ()
     goal: Goal | None = None
 

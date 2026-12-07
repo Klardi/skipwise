@@ -17,6 +17,7 @@ class ProfileRow(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     display_name: str = Field(max_length=80)
     years_experience: int = 0
+    hours_per_week: int = 6
     goal_kind: str | None = None
     goal_text: str = ""
     last_change: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))

@@ -154,6 +154,18 @@ Entries are added with the `/decision` slash command (`.claude/skills/decision/S
 - **Commits:** `2684320`, `0c770fb`
 - **Looking back:** _to fill in at the end_
 
+### D13. Readiness from hours left; no migrations, a fresh database instead
+
+- **When:** day 3
+- **Area:** architecture, data
+- **Context:** the result should feel smart: one headline number, hours saved by the bridge, and a date. Hours per week is a new profile column, and SQLModel does not migrate existing tables.
+- **Options considered:** readiness = 1 - hours left / hours a beginner would need; readiness = share of required skills met. For the schema: add missing columns at startup; delete the old database once.
+- **Choice:** readiness from hours, so known levels, transfer, experience and finished steps all move it. Savings are split into transfer and experience. Ready-by = today + hours left / hours per week (default 6). No migrations: startup refuses an outdated database with a message to delete it.
+- **Why:** for readiness I accepted the agent's recommendation and had no different view; its reasoning was that a skill count ignores partial levels and transfer. For the database I chose a fresh one, because we can create a fresh one this way. Trade-off: local data is lost on a schema change.
+- **Agent's role:** the agent recommended the readiness formula and added the startup check, so an old database fails with a clear message instead of an SQL error.
+- **Commits:** filled in as I go
+- **Looking back:** _to fill in at the end_
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

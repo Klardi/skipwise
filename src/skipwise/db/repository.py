@@ -3,7 +3,7 @@
 from collections.abc import Mapping, Sequence
 
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import Engine
+from sqlalchemy import Engine, inspect
 from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, col, create_engine, delete, select
 
@@ -45,8 +45,22 @@ def make_engine(url: str) -> Engine:
     return create_engine(url)
 
 
+class OutdatedSchemaError(RuntimeError):
+    """The database was created by an older version. Migrations are out of scope (D13)."""
+
+
 def create_tables(engine: Engine) -> None:
+    """Create missing tables, then refuse to run on a table that lacks a column."""
     SQLModel.metadata.create_all(engine)
+    inspector = inspect(engine)
+    for table in SQLModel.metadata.sorted_tables:
+        existing = {c["name"] for c in inspector.get_columns(table.name)}
+        missing = sorted(c.name for c in table.columns if c.name not in existing)
+        if missing:
+            raise OutdatedSchemaError(
+                f"table {table.name!r} lacks column(s) {', '.join(missing)}: the database was "
+                f"created by an older version. Delete it (for example skipwise.db) and restart."
+            )
 
 
 def _profile_row(session: Session, profile_id: ProfileId) -> ProfileRow:
@@ -86,6 +100,7 @@ def get_profile(session: Session, profile_id: ProfileId) -> SkillProfile:
     return SkillProfile(
         display_name=row.display_name,
         years_experience=row.years_experience,
+        hours_per_week=row.hours_per_week,
         skills=tuple(KnownSkill(skill_id=s.skill_id, level=s.level) for s in skills),
         goal=Goal(kind=GoalKind(row.goal_kind), text=row.goal_text) if row.goal_kind else None,
     )
@@ -95,6 +110,7 @@ def save_profile(session: Session, profile_id: ProfileId, profile: SkillProfile)
     row = _profile_row(session, profile_id)
     row.display_name = profile.display_name
     row.years_experience = profile.years_experience
+    row.hours_per_week = profile.hours_per_week
     row.goal_kind = profile.goal.kind.value if profile.goal else None
     row.goal_text = profile.goal.text if profile.goal else ""
     session.add(row)

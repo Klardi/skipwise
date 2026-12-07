@@ -71,3 +71,5 @@ One line per idiom that differs from JS or PHP, added in the commit that first u
 - `Annotated[DetailsForm, Form()]` reads a whole HTML form into a Pydantic model, like a Laravel FormRequest.
 - Plain `def` handlers run in a thread pool, so blocking database calls are fine; `async def` is only needed when awaiting something.
 - Jinja2 is close to Twig: `{% extends %}`, `{% block %}`, `{% macro %}` and `|filters` work the same way.
+- `math.ceil(a / b)` rounds a division up; `//` is floor division (`7 // 2 == 3`), unlike JS where `/` is always a float and you reach for `Math.floor`.
+- `datetime.date` plus `timedelta(days=n)` is date arithmetic with no library, like Carbon's `addDays()` built in.
