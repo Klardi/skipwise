@@ -20,21 +20,7 @@ Every commit that carries out a decision ends with a trailer line `Decision: Dn`
 
 ## Decisions
 
-Entries are added with the `/decision` slash command, which copies this template:
-
-<!-- DECISION TEMPLATE
-### DN. Title of the decision
-
-- **When:** day 1, 2, 3, 4 or 5
-- **Area:** for example architecture, data, testing, tooling, interface, agent setup
-- **Context:** what problem or question you faced
-- **Options considered:** the alternatives you weighed, at least two
-- **Choice:** what you went with
-- **Why:** the reasons, including trade-offs you accepted
-- **Agent's role:** what you asked your coding agent to do here, and where you steered, corrected or overruled it
-- **Commits:** short hashes of the commits tagged `Decision: DN`, filled in as you go
-- **Looking back:** would you decide the same way? What would you change with more time?
--->
+Entries are added with the `/decision` slash command (`.claude/skills/decision/SKILL.md` holds the entry template).
 
 ### D1. Build in Python, not PHP
 
@@ -45,7 +31,7 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Choice:** Python 3.12+ (developed on 3.13), managed with uv.
 - **Why:** PHP would not take me beyond my stack. Python's typed ecosystem (Pydantic, FastAPI, mypy) maps well to how I already write typed PHP and TypeScript, and the Anthropic SDK is first class in Python. Trade-off: I lose fluency and learn idioms as I go, tracked in `docs/python-notes.md`.
 - **Agent's role:** I chose the stack. The agent scaffolded the uv package and removed the personal author metadata `uv init` adds by default.
-- **Commits:** filled in as I go
+- **Commits:** `f759a05`
 - **Looking back:** _to fill in at the end_
 
 ### D2. Tooling: uv, ruff, strict mypy, pytest and git hooks
@@ -57,7 +43,7 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Choice:** uv for env and lockfile, ruff for lint and format, mypy `--strict`, pytest, and one `make check` that runs all three. A versioned pre-commit hook runs it and scans staged changes for secrets; a commit-msg hook warns (never blocks) when the `Decision: Dn` trailer is missing.
 - **Why:** strict typing is the closest match to how I write TypeScript, and uv and ruff are fast enough to run on every edit and commit. One `make check` gives me, the agent and the git hook the same definition of "green". The trailer hook only warns: not every commit carries out a decision, and since amending is banned a block would only cost a retry. Trade-off: strict mypy needs extra annotations and sometimes fights library typing.
 - **Agent's role:** I chose the toolchain and the warn-only trailer hook. The agent wrote the config and the Makefile, and kept pytest-asyncio and the pydantic mypy plugin out until code needs them.
-- **Commits:** filled in as I go
+- **Commits:** `eb96424`, `af411ea`
 - **Looking back:** _to fill in at the end_
 
 ### D3. Agent setup: one AGENTS.md, Claude Code hooks and a /decision skill
@@ -69,7 +55,7 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Choice:** AGENTS.md is the single rules file (CLAUDE.md only imports it), a PostToolUse hook runs ruff on every edited `.py` file, and `/decision` drafts the next log entry but never commits.
 - **Why:** AGENTS.md plus hooks and `/decision` is the best choice for our setup. We can use this setup to plan and then make the right decisions. One rules file is good enough. The skill drafts only, so each entry lands in the same commit as the code that carries it out. Trade-off: a little more config to maintain.
 - **Agent's role:** the agent proposed the options and wrote the files. I picked the setup and kept the skill draft-only.
-- **Commits:** filled in as I go
+- **Commits:** `15e85cc`, `69d8847`, `5f7eaf4`
 - **Looking back:** _to fill in at the end_
 
 ### D4. Domain as pure functions over frozen Pydantic models
@@ -81,7 +67,7 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Choice:** frozen Pydantic models and pure functions in `domain/`, with no web, database or LLM imports. `skills.json` is validated once into a read-only `SkillGraph`. The profile has one overall `years_experience` that slightly shortens hour estimates.
 - **Why:** values that can't change are safer, and the logic is testable without a database. The level already shows depth, so one experience number is enough. Trade-off: copying instead of mutating, and Pydantic is heavier than dataclasses.
 - **Agent's role:** the agent laid out the options and wrote the code. It first drafted this entry with a reason I had not given; that write was blocked, and it asked me for my own reason, which is the one above.
-- **Commits:** filled in as I go
+- **Commits:** `66911a5`, `8d4c5db`
 - **Looking back:** _to fill in at the end_
 
 ### D5. Goals are free text plus a kind, read by a deterministic matcher
@@ -93,7 +79,7 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Choice:** a goal is free text plus a kind (role, project, stack). The matcher finds skill names and a few aliases ("Go", "Postgres") as whole words, longer names first. The target level depends on the kind. If nothing matches, the kind's default fictional preset stands in. Each kind has two presets that double as demo examples.
 - **Why:** "paste a goal" is the pitch, and it must work with no API key. The matcher is the safety net for when the LLM fails. Trade-off: name matching misses skills described in other words, and common words like "design" can match; the user can remove them in gap analysis.
 - **Agent's role:** I asked for generic goals with a kind instead of job posts only, and for presets as the fallback. The agent chose the target level per kind and the alias list, dropped aliases that clash with ordinary words ("Next", "Spring"), and added a test that every preset's own text finds its listed skills.
-- **Commits:** filled in as I go
+- **Commits:** `02d6a46`, `6b3a6ee`
 - **Looking back:** _to fill in at the end_
 
 ### D6. Transfer comes from graph siblings plus curated cross-stack pairs
@@ -105,7 +91,7 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Choice:** a known skill transfers if it shares a parent with the gap (MySQL to PostgreSQL) or appears with it in `data/transfer_pairs.json` (PHP to Python, Laravel to FastAPI). It counts from Beginner level up, and a curated pair beats a sibling.
 - **Why:** PHP→Python and Laravel→FastAPI is the whole point of "beyond your stack", and the graph alone wouldn't know that. Trade-off: the pairs are hand-picked and incomplete, and some siblings are weak hints (Pandas under Python says little about FastAPI).
 - **Agent's role:** the agent proposed the options, wrote the pairs from the skill names in the graph, and made unknown names fail at load time so a typo cannot slip in silently.
-- **Commits:** filled in as I go
+- **Commits:** `c33d0fd`, `6b3a6ee`
 - **Looking back:** _to fill in at the end_
 
 ### D7. Path order: prerequisites first, then shortest step; hours cut by transfer and experience
@@ -117,7 +103,7 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Choice:** `graphlib.TopologicalSorter` puts graph parents before children; among steps unlocked together the shortest goes first. Hours come from a per-level table, x0.6 when a skill transfers, x0.85 from 5 years and x0.75 from 10 years of experience, never below 1. Each step keeps its base hours so the UI can show hours saved.
 - **Why:** quick wins keep a learner motivated, and transfer and experience should visibly shorten the path in the demo. Trade-off: the numbers are rough heuristics, not measured learning times, and shortest-first can push the step the goal cares most about later.
 - **Agent's role:** the agent proposed the options and the multipliers, and added a test that a PHP/Laravel developer gets a shorter path to FastAPI than a newcomer. Strict mypy caught an int-to-float reassignment in the estimate, which the agent fixed.
-- **Commits:** filled in as I go
+- **Commits:** `8486d26`
 - **Looking back:** _to fill in at the end_
 
 ### D8. Replanning keeps finished work and reports what changed
@@ -129,7 +115,7 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Choice:** done steps stay. A finished skill comes back only if the new target is higher, as one open step starting from the level reached. `replan` returns a `PathChange`: added, removed, retargeted, kept done, hours left before and after, and the next step before and after.
 - **Why:** losing progress when the goal changes would annoy me, and seeing what changed is literally what capability 4 asks for. Trade-off: more code and more cases to test than a reset.
 - **Agent's role:** the agent wrote replan from the draft's design. Its own new test found that a reopened skill appeared twice (a done and an open copy), so marking it would toggle both; it changed replan to keep one step per skill and added a test for that.
-- **Commits:** filled in as I go
+- **Commits:** `71fa5f3`, `9770aa0`
 - **Looking back:** _to fill in at the end_
 
 ### D9. SQLite through SQLModel, several profiles, no login
@@ -141,7 +127,7 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Choice:** SQLite via SQLModel, URL from `SKIPWISE_DATABASE_URL`. Tables for profiles, profile skills, gap edits and plan steps (each step stored as a JSON snapshot). Several named profiles, no login. A repository module converts rows to domain models, so rows never leave it. Tests use in-memory SQLite.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: zero setup from a fresh clone, real tables with transactions, and SQLModel rows are Pydantic models. Trade-off: SQLite has a single writer, which is fine for a demo.
 - **Agent's role:** the agent recommended this option and wrote the tables, the repository and the round-trip tests. I agreed.
-- **Commits:** filled in as I go
+- **Commits:** `7273559`, `2684320`
 - **Looking back:** _to fill in at the end_
 
 ### D10. FastAPI with server-rendered Jinja2 pages and HTMX from a CDN
@@ -153,7 +139,7 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Choice:** FastAPI app factory, Jinja2 templates, hand-written CSS, and HTMX 2 pinned from a CDN with an integrity hash. Every POST answers with a 303 redirect, so the app works without JavaScript; HTMX follows it and swaps only the workspace. Forms are Pydantic models read with FastAPI's `Form()`. At first a standard-library parser stood in, because `Form()` needs python-multipart, which was not on the approved list; I approved it on day 3 and the parser was removed.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: a UI demos far better than a terminal, HTMX gives in-place updates without Node tooling, and Pydantic validates every form. Trade-off: less polished interactivity than a single-page app.
 - **Agent's role:** the agent recommended this option and built the pages. It chose the redirect-and-swap pattern, worked around python-multipart until I approved it, and pinned HTMX with a hash it computed from the published file.
-- **Commits:** filled in as I go
+- **Commits:** `0c770fb`, `583f85b`
 - **Looking back:** _to fill in at the end_
 
 ### D11. Ticking a step updates the profile, then replans
@@ -165,7 +151,7 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Choice:** ticking raises the skill to the step's target and stores the level it had before; unticking restores that level. Every tick replans, so a newly learned skill can shorten other steps (finishing Django gives Pandas a sibling head start), shown as "re-estimated" in the change panel.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: the profile stays true, and a later replan treats the skill as met. Trade-off: one tick touches the profile, the steps and the change log.
 - **Agent's role:** the agent raised this choice while building the service layer, recommended it, and extended `PathChange` with `re_estimated` so the effect is visible. I agreed.
-- **Commits:** filled in as I go
+- **Commits:** `2684320`, `0c770fb`
 - **Looking back:** _to fill in at the end_
 
 ## Anything else
