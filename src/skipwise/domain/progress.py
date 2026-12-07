@@ -32,8 +32,12 @@ class PathChange(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
+    is_first: bool = False  # the very first path for a goal: everything is new
+    completed: tuple[str, ...] = ()  # steps just marked done
+    reopened: tuple[str, ...] = ()  # steps just marked open again
     added: tuple[str, ...] = ()
-    removed: tuple[str, ...] = ()
+    removed: tuple[str, ...] = ()  # dropped from the goal or by the user
+    covered: tuple[str, ...] = ()  # left the path because the profile now meets them
     retargeted: tuple[str, ...] = ()
     re_estimated: tuple[str, ...] = ()  # same target, new hours (e.g. a new head start)
     kept_done: int = 0
@@ -45,7 +49,15 @@ class PathChange(BaseModel):
     @property
     def is_empty(self) -> bool:
         return (
-            not (self.added or self.removed or self.retargeted or self.re_estimated)
+            not (
+                self.added
+                or self.removed
+                or self.covered
+                or self.retargeted
+                or self.re_estimated
+                or self.completed
+                or self.reopened
+            )
             and self.next_before == self.next_after
             and self.hours_before == self.hours_after
         )
@@ -94,14 +106,18 @@ def mark(steps: Sequence[TrackedStep], skill_id: SkillId, *, done: bool) -> tupl
 
 
 def replan(
-    current: Sequence[TrackedStep], new_path: Sequence[PathStep]
+    current: Sequence[TrackedStep],
+    new_path: Sequence[PathStep],
+    *,
+    met: frozenset[SkillId] = frozenset(),
 ) -> tuple[tuple[TrackedStep, ...], PathChange]:
     """Swap in a freshly built path without losing finished work.
 
     Done steps stay, in their old order, ahead of the new open steps. A done skill comes
     back only if the new path asks for a higher level than was reached: its done step is
     replaced by one open step that starts from the level already reached, so every skill
-    appears at most once.
+    appears at most once. Open steps that leave the path because their skill is now in
+    `met` are reported as covered, not removed.
     """
     done_target = {t.step.skill_id: t.step.target_level for t in current if t.done}
     old_open = {t.step.skill_id: t.step for t in current if not t.done}
@@ -121,11 +137,14 @@ def replan(
         or (s.skill_id in old_open and old_open[s.skill_id].target_level != s.target_level)
     )
 
+    gone = [(sid, s) for sid, s in old_open.items() if sid not in new_open_ids]
     change = PathChange(
+        is_first=not current,
         added=tuple(
             s.name for s in new_open if s.skill_id not in old_open and s.skill_id not in done_target
         ),
-        removed=tuple(s.name for sid, s in old_open.items() if sid not in new_open_ids),
+        removed=tuple(s.name for sid, s in gone if sid not in met),
+        covered=tuple(s.name for sid, s in gone if sid in met),
         retargeted=retargeted,
         re_estimated=tuple(
             s.name

@@ -132,3 +132,17 @@ def test_same_target_with_new_hours_is_re_estimated(path: tuple[PathStep, ...]) 
     assert change.re_estimated == ("FastAPI",)
     assert change.retargeted == ()
     assert (change.hours_before, change.hours_after) == (50, 42)
+
+
+def test_the_first_replan_is_marked_first(path: tuple[PathStep, ...]) -> None:
+    _, change = replan((), path)
+    assert change.is_first
+    assert len(change.added) == 3
+
+
+def test_skills_now_met_are_covered_not_removed(path: tuple[PathStep, ...]) -> None:
+    current = track(path)
+    _, change = replan(current, path[:2], met=frozenset({DJANGO}))
+    assert change.covered == ("Django",)
+    assert change.removed == ()
+    assert not change.is_first
