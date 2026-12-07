@@ -8,7 +8,7 @@ Built for the Proxify "Go beyond your stack" hackathon ([brief](docs/brief.md)).
 
 ## Status
 
-Day 1: project setup and the domain logic (skill graph, gap analysis, learning path, progress). The interface, storage and LLM features come next. Decisions and their reasons are in the [work log](.worklog/README.md).
+Capabilities 1 to 4 work end to end in the browser, with no API key: profile, goal, gap analysis with add/remove, learning path, and progress with "what changed". The LLM features (capability 5) come next. Decisions and their reasons are in the [work log](.worklog/README.md).
 
 ## Run it locally
 
@@ -18,8 +18,18 @@ Requirements: [uv](https://docs.astral.sh/uv/getting-started/installation/) and 
 git clone https://github.com/Klardi/skipwise.git
 cd skipwise
 make install   # installs dependencies and enables the git hooks
+make run       # http://127.0.0.1:8000, data in ./skipwise.db
 make check     # lint, strict type check and tests
 ```
+
+No API key or `.env` is needed. To change defaults, copy `.env.example` to `.env`.
+
+### Try it
+
+1. Create a profile, for example "JS/PHP developer" with 8 years, and add PHP, Laravel and JavaScript.
+2. Under **Goal**, pick a kind and paste a job post, a project idea or "move to Go", or click a fictional example.
+3. **Gap analysis** shows what is missing and what bridges from skills you already have. Remove or add skills.
+4. **Learning path** orders the steps with hour estimates (crossed-out hours show what transfer and experience saved). Tick a step and read **What changed**.
 
 `make help` lists every target.
 
@@ -35,7 +45,7 @@ make check     # lint, strict type check and tests
 
 ## Repository tour
 
-- `src/skipwise/`: the application package
+- `src/skipwise/`: the application package: `domain/` (pure logic), `db/` (SQLModel storage), `services/` (use cases), `web/` (FastAPI, Jinja2, HTMX), `data/` (fictional presets, aliases, transfer pairs)
 - `tests/`: pytest suite
 - `skills.json`: the skill graph from the hackathon starter kit
 - `.worklog/README.md`: decision log (D1, D2, ...), each decision linked to commits by a `Decision: Dn` trailer
