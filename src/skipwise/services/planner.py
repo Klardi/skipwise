@@ -4,13 +4,22 @@ Every change that can affect the path ends in `_replan`, which rebuilds the path
 profile and keeps finished work (D8). Each use case commits once, at the end.
 """
 
+from datetime import date
+
 from pydantic import BaseModel, ConfigDict
 from sqlmodel import Session
 
 from skipwise.db import repository as repo
 from skipwise.db.repository import ProfileId
-from skipwise.domain.gaps import GapAnalysis, analyze_gaps
-from skipwise.domain.goals import Goal, GoalReading, SkillRequirement, read_goal
+from skipwise.domain.gaps import GapAdjustments, GapAnalysis, analyze_gaps
+from skipwise.domain.goals import (
+    Goal,
+    GoalKind,
+    GoalPreset,
+    GoalReading,
+    SkillRequirement,
+    read_goal,
+)
 from skipwise.domain.levels import SkillLevel
 from skipwise.domain.path import build_path
 from skipwise.domain.profile import SkillProfile
@@ -23,9 +32,25 @@ from skipwise.domain.progress import (
     mark,
     replan,
     summarize,
+    track,
 )
+from skipwise.domain.readiness import Readiness, assess
 from skipwise.domain.skills import Skill, SkillId
 from skipwise.services.knowledge import Knowledge
+
+
+class GoalOption(BaseModel):
+    """One goal in the comparison: how ready the profile is for it."""
+
+    model_config = ConfigDict(frozen=True)
+
+    title: str
+    kind: GoalKind
+    text: str
+    percent: int
+    hours_left: int
+    gap_count: int
+    is_current: bool
 
 
 class ProfileView(BaseModel):
@@ -41,6 +66,8 @@ class ProfileView(BaseModel):
     steps: tuple[TrackedStep, ...]
     unlocked: frozenset[SkillId]
     summary: ProgressSummary
+    readiness: Readiness | None
+    comparison: tuple[GoalOption, ...]
     last_change: PathChange | None
 
 
@@ -69,10 +96,74 @@ def _replan(session: Session, kb: Knowledge, profile_id: ProfileId) -> None:
     repo.save_last_change(session, profile_id, change)
 
 
-def get_view(session: Session, kb: Knowledge, profile_id: ProfileId) -> ProfileView:
+def _preset_option(
+    preset: GoalPreset, profile: SkillProfile, kb: Knowledge, today: date
+) -> GoalOption:
+    analysis = analyze_gaps(
+        profile.levels, preset.requirements, GapAdjustments(), kb.graph, kb.pairs
+    )
+    steps = track(build_path(analysis.gaps, kb.graph, years_experience=profile.years_experience))
+    readiness = assess(
+        analysis,
+        steps,
+        years_experience=profile.years_experience,
+        hours_per_week=profile.hours_per_week,
+        today=today,
+    )
+    return GoalOption(
+        title=preset.title,
+        kind=preset.kind,
+        text=preset.text,
+        percent=readiness.percent,
+        hours_left=readiness.hours_left,
+        gap_count=len(analysis.gaps),
+        is_current=profile.goal is not None and profile.goal.text == preset.text,
+    )
+
+
+def compare_goals(
+    profile: SkillProfile, current: GoalOption | None, kb: Knowledge, today: date, *, top: int = 3
+) -> tuple[GoalOption, ...]:
+    """The current goal plus the closest fictional presets, most ready first (D14)."""
+    presets = [_preset_option(p, profile, kb, today) for p in kb.catalog.presets]
+    others = sorted(
+        (o for o in presets if not o.is_current), key=lambda o: (-o.percent, o.hours_left)
+    )[:top]
+    options = [*([current] if current else []), *others]
+    return tuple(sorted(options, key=lambda o: (-o.percent, o.hours_left)))
+
+
+def get_view(
+    session: Session, kb: Knowledge, profile_id: ProfileId, *, today: date | None = None
+) -> ProfileView:
+    today = today or date.today()
     profile = repo.get_profile(session, profile_id)
     analyzed = _analyze(kb, profile, session, profile_id)
     steps = repo.get_steps(session, profile_id)
+    readiness = (
+        assess(
+            analyzed[1],
+            steps,
+            years_experience=profile.years_experience,
+            hours_per_week=profile.hours_per_week,
+            today=today,
+        )
+        if analyzed
+        else None
+    )
+    current = (
+        GoalOption(
+            title="Your goal",
+            kind=profile.goal.kind,
+            text=profile.goal.text,
+            percent=readiness.percent,
+            hours_left=readiness.hours_left,
+            gap_count=len(analyzed[1].gaps),
+            is_current=True,
+        )
+        if analyzed and readiness and profile.goal
+        else None
+    )
     return ProfileView(
         id=profile_id,
         profile=profile,
@@ -87,6 +178,8 @@ def get_view(session: Session, kb: Knowledge, profile_id: ProfileId) -> ProfileV
         steps=steps,
         unlocked=frozenset(t.step.skill_id for t in steps if is_unlocked(t.step, steps)),
         summary=summarize(steps),
+        readiness=readiness,
+        comparison=compare_goals(profile, current, kb, today),
         last_change=repo.get_last_change(session, profile_id),
     )
 
@@ -109,6 +202,16 @@ def update_details(
     )
     repo.save_profile(session, profile_id, updated)
     _replan(session, kb, profile_id)
+    session.commit()
+
+
+def set_pace(session: Session, profile_id: ProfileId, hours_per_week: int) -> None:
+    """Hours per week only move the ready-by date, so no replan is needed."""
+    profile = repo.get_profile(session, profile_id)
+    updated = SkillProfile.model_validate(
+        {**profile.model_dump(), "hours_per_week": hours_per_week}
+    )
+    repo.save_profile(session, profile_id, updated)
     session.commit()
 
 

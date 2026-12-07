@@ -1,6 +1,7 @@
 """Planner use cases on in-memory SQLite: the demo story end to end, with no API key."""
 
 from collections.abc import Iterator
+from datetime import date
 
 import pytest
 from sqlmodel import Session
@@ -139,3 +140,50 @@ def test_marking_a_skill_not_in_the_path_raises(
 ) -> None:
     with pytest.raises(StepNotFoundError):
         planner.mark_step(session, kb, php_dev, DOCKER, done=True)
+
+
+def test_view_has_readiness_and_a_ready_by_date(
+    session: Session, kb: Knowledge, php_dev: int
+) -> None:
+    view = planner.get_view(session, kb, php_dev, today=date(2026, 12, 7))
+    assert view.readiness is not None
+    assert 0 < view.readiness.percent < 100
+    assert view.readiness.saved_by_transfer > 0
+    assert view.readiness.ready_by > date(2026, 12, 7)
+
+
+def test_more_hours_per_week_brings_the_date_closer(
+    session: Session, kb: Knowledge, php_dev: int
+) -> None:
+    today = date(2026, 12, 7)
+    slow = planner.get_view(session, kb, php_dev, today=today).readiness
+    planner.set_pace(session, php_dev, 20)
+    fast = planner.get_view(session, kb, php_dev, today=today).readiness
+    assert slow is not None
+    assert fast is not None
+    assert fast.ready_by < slow.ready_by
+    assert fast.hours_left == slow.hours_left
+
+
+def test_comparison_ranks_current_goal_among_the_closest_presets(
+    session: Session, kb: Knowledge, php_dev: int
+) -> None:
+    options = planner.get_view(session, kb, php_dev).comparison
+    assert len(options) == 4  # current goal + top 3 presets
+    assert sum(o.is_current for o in options) == 1
+    percents = [o.percent for o in options]
+    assert percents == sorted(percents, reverse=True)
+
+
+def test_a_preset_goal_is_not_listed_twice(session: Session, kb: Knowledge, php_dev: int) -> None:
+    preset = kb.catalog.default_for(GoalKind.ROLE)
+    planner.set_goal(session, kb, php_dev, preset.goal)
+    options = planner.get_view(session, kb, php_dev).comparison
+    assert [o.text for o in options].count(preset.text) == 1
+
+
+def test_without_a_goal_the_comparison_suggests_presets(session: Session, kb: Knowledge) -> None:
+    profile_id = planner.create_profile(session, SkillProfile(display_name="New"), kb)
+    options = planner.get_view(session, kb, profile_id).comparison
+    assert len(options) == 3
+    assert not any(o.is_current for o in options)

@@ -109,6 +109,15 @@ class SkillGraph:
         """0 for a root skill, 1 for its children, and so on."""
         return len(self.ancestors(skill_id))
 
+    def search(self, query: str, *, limit: int = 8) -> list[Skill]:
+        """Case-insensitive search: names starting with the query first, then containing it."""
+        needle = query.strip().casefold()
+        if not needle:
+            return []
+        hits = [s for s in self._by_id.values() if needle in s.name.casefold()]
+        hits.sort(key=lambda s: (not s.name.casefold().startswith(needle), len(s.name), s.name))
+        return hits[:limit]
+
     def sorted_by_name(self) -> list[Skill]:
         return sorted(self._by_id.values(), key=lambda s: s.name.casefold())
 

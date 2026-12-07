@@ -77,3 +77,18 @@ def test_malformed_json_fails_validation() -> None:
 def test_level_labels() -> None:
     assert SkillLevel.WORKING.label == "Working"
     assert SkillLevel(0) is SkillLevel.NONE
+
+
+def test_search_ranks_prefix_matches_first(graph: SkillGraph) -> None:
+    assert [s.name for s in graph.search("java")] == ["Java", "JavaScript"]
+    assert [s.name for s in graph.search("SQL")][:2] == ["SQL", "SQLite"]
+    assert "PostgreSQL" in [s.name for s in graph.search("sql")]
+
+
+@pytest.mark.parametrize("query", ["", "   ", "zzzz"])
+def test_search_with_nothing_to_find(graph: SkillGraph, query: str) -> None:
+    assert graph.search(query) == []
+
+
+def test_search_respects_the_limit(graph: SkillGraph) -> None:
+    assert len(graph.search("a", limit=5)) == 5

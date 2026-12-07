@@ -166,6 +166,18 @@ Entries are added with the `/decision` slash command (`.claude/skills/decision/S
 - **Commits:** filled in as I go
 - **Looking back:** _to fill in at the end_
 
+### D14. Compare the current goal with the closest fictional presets
+
+- **When:** day 3
+- **Area:** architecture
+- **Context:** a list of gaps for one goal does not show where the profile stands overall. Seeing which goals are closest makes the result feel smart.
+- **Options considered:** rank the current goal against the presets by readiness, with a switch button, and store nothing; let each profile save up to three goals of its own.
+- **Choice:** the current goal plus the three most-ready presets, ranked by readiness, each with a switch button. It is computed on every view and stored nowhere. With no goal yet, the presets alone act as suggestions.
+- **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: no new table or editing UI, and the presets already exist. Trade-off: you compare only against the shipped examples, not your own saved goals.
+- **Agent's role:** the agent recommended it and wrote the ranking. It made sure a preset in use is not listed twice.
+- **Commits:** filled in as I go
+- **Looking back:** _to fill in at the end_
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
