@@ -251,6 +251,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--a
 .tl-body { display: grid; gap: 4px; padding: var(--s2) var(--s3); border-radius: var(--radius-sm); transition: background 0.2s; }
 .tl-step.next .tl-body { background: var(--accent-soft); }
 .tl-step.locked .tl-body { opacity: 0.62; }
+.tl-step.earlier { opacity: 0.55; }
 .tl-step.done .tl-name { color: var(--muted); text-decoration: line-through; }
 .tl-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--s3); }
 .tl-name { font-size: 0.98rem; }

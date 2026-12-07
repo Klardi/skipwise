@@ -66,6 +66,7 @@ class ProfileView(BaseModel):
     removed: tuple[Skill, ...]
     steps: tuple[TrackedStep, ...]
     unlocked: frozenset[SkillId]
+    earlier: frozenset[SkillId]  # finished steps an earlier goal needed, not this one
     blockers: dict[SkillId, tuple[str, ...]]
     summary: ProgressSummary
     readiness: Readiness | None
@@ -203,10 +204,17 @@ def get_view(
     profile = repo.get_profile(session, profile_id)
     analyzed = _analyze(kb, profile, session, profile_id)
     steps = repo.get_steps(session, profile_id)
+    needed = (
+        {g.skill_id for g in analyzed[1].gaps} | {m.skill_id for m in analyzed[1].met}
+        if analyzed
+        else set()
+    )
+    earlier = frozenset(t.step.skill_id for t in steps if t.done and t.step.skill_id not in needed)
+    relevant = tuple(t for t in steps if t.step.skill_id not in earlier)
     readiness = (
         assess(
             analyzed[1],
-            steps,
+            relevant,
             years_experience=profile.years_experience,
             hours_per_week=profile.hours_per_week,
             today=today,
@@ -234,14 +242,19 @@ def get_view(
         analysis=analyzed[1] if analyzed else None,
         removed=tuple(
             sorted(
-                (kb.graph.get(s) for s in repo.get_adjustments(session, profile_id).removed),
+                (
+                    kb.graph.get(s)
+                    for s in repo.get_adjustments(session, profile_id).removed
+                    if s in kb.graph  # a skill dropped from skills.json must not break the page
+                ),
                 key=lambda s: s.name,
             )
         ),
         steps=steps,
         unlocked=frozenset(t.step.skill_id for t in steps if is_unlocked(t.step, steps)),
+        earlier=earlier,
         blockers=_blockers(steps),
-        summary=summarize(steps),
+        summary=summarize(relevant),
         readiness=readiness,
         comparison=compare_goals(profile, current, kb, today),
         last_change=repo.get_last_change(session, profile_id),
@@ -321,6 +334,7 @@ def add_gap(
 
 
 def remove_gap(session: Session, kb: Knowledge, profile_id: ProfileId, skill_id: SkillId) -> None:
+    kb.graph.get(skill_id)
     edits = repo.get_adjustments(session, profile_id).remove(skill_id)
     repo.save_adjustments(session, profile_id, edits)
     _replan(session, kb, profile_id)
@@ -351,10 +365,13 @@ def mark_step(
         new_level = max(current_level, tracked.step.target_level)
         profile = profile.with_skill(skill_id, new_level)
     else:
-        restored = levels_before.pop(skill_id, int(tracked.step.from_level))
-        profile = (
-            profile.with_skill(skill_id, restored) if restored else profile.without_skill(skill_id)
-        )
+        before = levels_before.pop(skill_id, int(tracked.step.from_level))
+        set_by_tick = max(before, tracked.step.target_level)
+        if current_level == set_by_tick:  # untouched since the tick: undo it
+            profile = (
+                profile.with_skill(skill_id, before) if before else profile.without_skill(skill_id)
+            )
+        # otherwise the user changed the level by hand after ticking; keep their value
 
     repo.save_profile(session, profile_id, profile)
     repo.save_steps(session, profile_id, mark(steps, skill_id, done=done), levels_before)

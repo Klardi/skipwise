@@ -19,7 +19,8 @@
     {% set st = t.step %}
     {% set locked = not t.done and st.skill_id not in view.unlocked %}
     {% set is_next = s.next_step and s.next_step.skill_id == st.skill_id %}
-    <li class="tl-step{% if t.done %} done{% endif %}{% if locked %} locked{% endif %}{% if is_next %} next{% endif %}">
+    {% set is_earlier = st.skill_id in view.earlier %}
+    <li class="tl-step{% if t.done %} done{% endif %}{% if locked %} locked{% endif %}{% if is_next %} next{% endif %}{% if is_earlier %} earlier{% endif %}">
       <form {{ post("/profiles/%d/steps/%d"|format(view.id, st.skill_id)) }} class="tl-node">
         <input type="hidden" name="done" value="{{ 'false' if t.done else 'true' }}">
         <button type="submit" class="node" aria-pressed="{{ 'true' if t.done else 'false' }}"
@@ -31,6 +32,7 @@
         <div class="tl-head">
           <strong class="tl-name">{{ st.name }}</strong>
           <span class="levels">{{ st.from_level.label }} → <span class="to">{{ level_name(st.target_level) }}</span></span>
+          {% if is_earlier %}<span class="tag" title="Kept from an earlier goal; not counted in this one">earlier goal</span>{% endif %}
           {% if locked %}<span class="tag tag-locked" title="Finish the steps it builds on first">🔒 after {{ view.blockers[st.skill_id]|join(", ") }}</span>{% endif %}
           <span class="tl-hours">{{ hours(st.est_hours) }}{% if st.hours_saved %} <span class="saved">−{{ st.hours_saved }} h</span>{% endif %}</span>
         </div>

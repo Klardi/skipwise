@@ -10,6 +10,7 @@ from skipwise.db.repository import create_tables, make_engine
 from skipwise.domain.goals import Goal, GoalKind, GoalSource
 from skipwise.domain.profile import KnownSkill, SkillProfile
 from skipwise.domain.progress import StepNotFoundError
+from skipwise.domain.skills import UnknownSkillError
 from skipwise.services import planner
 from skipwise.services.knowledge import Knowledge, load_knowledge
 from tests.conftest import REPO_ROOT
@@ -248,3 +249,36 @@ def test_lowering_a_ticked_skill_reopens_its_step(
     python = next(t for t in view.steps if t.step.skill_id == PYTHON)
     assert not python.done
     assert python.step.from_level == 1
+
+
+def test_removing_an_unknown_gap_is_refused_and_cannot_break_the_page(
+    session: Session, kb: Knowledge, php_dev: int
+) -> None:
+    """Found in review: a bad id used to be stored and broke every later page load."""
+    with pytest.raises(UnknownSkillError):
+        planner.remove_gap(session, kb, php_dev, 999999)
+    session.rollback()
+    planner.get_view(session, kb, php_dev)
+
+
+def test_untick_keeps_a_level_set_by_hand_after_the_tick(
+    session: Session, kb: Knowledge, php_dev: int
+) -> None:
+    """Found in review: unticking used to wipe a level the user set after ticking."""
+    planner.mark_step(session, kb, php_dev, PYTHON, done=True)
+    planner.set_skill(session, kb, php_dev, PYTHON, 5)
+    planner.mark_step(session, kb, php_dev, PYTHON, done=False)
+    assert planner.get_view(session, kb, php_dev).profile.levels[PYTHON] == 5
+
+
+def test_steps_from_an_earlier_goal_are_kept_but_not_counted(
+    session: Session, kb: Knowledge, php_dev: int
+) -> None:
+    """Found in review: finished steps of an old goal inflated the new goal's numbers."""
+    planner.mark_step(session, kb, php_dev, PYTHON, done=True)
+    planner.set_goal(session, kb, php_dev, Goal(kind=GoalKind.PROJECT, text="Tailwind"))
+    view = planner.get_view(session, kb, php_dev)
+    assert PYTHON in view.earlier
+    assert any(t.step.skill_id == PYTHON and t.done for t in view.steps)
+    assert view.summary.done_steps == 0
+    assert view.summary.total_steps == len(view.steps) - 1
