@@ -143,6 +143,18 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Commits:** filled in as I go
 - **Looking back:** _to fill in at the end_
 
+### D8. Replanning keeps finished work and reports what changed
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** capability 4 asks what happens when the path changes: after editing gaps, changing the goal or updating the profile.
+- **Options considered:** keep done steps and return a readable diff; keep done steps with no diff; reset progress on every change.
+- **Choice:** done steps stay. A finished skill comes back only if the new target is higher, as one open step starting from the level reached. `replan` returns a `PathChange`: added, removed, retargeted, kept done, hours left before and after, and the next step before and after.
+- **Why:** losing progress when the goal changes would annoy me, and seeing what changed is literally what capability 4 asks for. Trade-off: more code and more cases to test than a reset.
+- **Agent's role:** the agent wrote replan from the draft's design. Its own new test found that a reopened skill appeared twice (a done and an open copy), so marking it would toggle both; it changed replan to keep one step per skill and added a test for that.
+- **Commits:** filled in as I go
+- **Looking back:** _to fill in at the end_
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
