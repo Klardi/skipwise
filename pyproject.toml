@@ -49,6 +49,7 @@ select = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["PLR2004"]  # magic numbers are fine in assertions
+"src/skipwise/web/routes.py" = ["PLR0913", "PLR0917"]  # FastAPI injects each dependency as a parameter
 
 [tool.ruff.format]
 docstring-code-format = true

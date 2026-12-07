@@ -73,3 +73,6 @@ One line per idiom that differs from JS or PHP, added in the commit that first u
 - Jinja2 is close to Twig: `{% extends %}`, `{% block %}`, `{% macro %}` and `|filters` work the same way.
 - `math.ceil(a / b)` rounds a division up; `//` is floor division (`7 // 2 == 3`), unlike JS where `/` is always a float and you reach for `Math.floor`.
 - `datetime.date` plus `timedelta(days=n)` is date arithmetic with no library, like Carbon's `addDays()` built in.
+- `typing.NamedTuple` is a typed, immutable tuple with field names (`_Tick(before=..., name=..., done=...)`), lighter than a Pydantic model for an internal argument bundle.
+- `Literal["skills", "gaps"]` restricts a parameter to exact values; FastAPI rejects anything else with a 422, like a TypeScript string-literal union checked at runtime.
+- `dict |= {...}` merges into a dict in place, like `Object.assign(ctx, {...})` or `$ctx = [...$ctx, ...]`.

@@ -1,0 +1,28 @@
+{% from "partials/_macros.html" import post, oob_attr %}
+<section id="compare" class="card"{{ oob_attr(oob) }}>
+  <h2 class="card-title">{{ "How close are you?" if view.reading else "Where you stand today" }}</h2>
+  <p class="muted small">Ranked by readiness against fictional example goals.</p>
+  <ol class="compare-list">
+    {% for o in view.comparison %}
+    <li class="compare{% if o.is_current %} current{% endif %}">
+      <div class="compare-head">
+        <strong>{{ o.title }}</strong>
+        <span class="compare-pct">{{ o.percent }}%</span>
+      </div>
+      <div class="mini-bar"><div style="width: {{ o.percent }}%"></div></div>
+      <div class="compare-foot">
+        <span class="muted small">{{ o.kind.value }} · {{ o.hours_left }} h · {{ o.gap_count }} gap{{ "s" if o.gap_count != 1 }}</span>
+        {% if o.is_current %}
+          <span class="tag">current</span>
+        {% else %}
+        <form {{ post("/profiles/%d/goal"|format(view.id)) }}>
+          <input type="hidden" name="kind" value="{{ o.kind.value }}">
+          <input type="hidden" name="text" value="{{ o.text }}">
+          <button type="submit" class="btn btn-ghost btn-small">Switch</button>
+        </form>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+</section>

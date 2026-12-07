@@ -1,0 +1,64 @@
+{% from "partials/_macros.html" import post, oob_attr, helps, level_name %}
+<section id="gaps" class="card"{{ oob_attr(oob) }}>
+  <div class="card-head">
+    <h2 class="card-title"><span class="num">3</span> Gap analysis</h2>
+    {% if view.analysis %}<span class="muted small">{{ view.analysis.gaps|length }} to learn · {{ view.analysis.met|length }} already there</span>{% endif %}
+  </div>
+  {% if not view.analysis %}
+    <p class="empty">Your gaps appear here once you set a goal.</p>
+  {% else %}
+    {% if view.analysis.met %}
+    <div class="met">
+      <span class="helps-label">Already there</span>
+      {% for m in view.analysis.met %}<span class="chip chip-ok">✓ {{ m.name }} <small>{{ m.current_level.label }}</small></span>{% endfor %}
+    </div>
+    {% endif %}
+
+    {% set titles = {"missing": ("Missing", "Starting from zero, nothing to lean on."), "partial": ("Partly there", "You have some of it already."), "head-start": ("Head start", "Something you know transfers.")} %}
+    <div class="gap-groups">
+    {% for group, gaps in view.analysis.grouped().items() %}
+      <div class="gap-group gap-group-{{ group.value }}">
+        <h3>{{ titles[group.value][0] }} <span class="count">{{ gaps|length }}</span></h3>
+        <p class="group-sub">{{ titles[group.value][1] }}</p>
+        {% for g in gaps %}
+        <article class="gap-card">
+          <header>
+            <strong>{{ g.name }}</strong>
+            <form {{ post("/profiles/%d/gaps/%d/remove"|format(view.id, g.skill_id)) }}>
+              <button type="submit" class="icon-btn" aria-label="Remove {{ g.name }} from gaps" title="Not needed">×</button>
+            </form>
+          </header>
+          <div class="levels"><span>{{ g.current_level.label }}</span> → <span class="to">{{ level_name(g.target_level) }}</span>
+            <span class="tag tag-{{ g.origin.value }}">{{ g.origin.value }}</span></div>
+          <p class="why">{{ g.reason }}</p>
+          {{ helps(g.transfer) }}
+        </article>
+        {% else %}
+        <p class="group-empty">None</p>
+        {% endfor %}
+      </div>
+    {% endfor %}
+    </div>
+
+    <div class="gap-tools">
+      {% if view.removed %}
+      <div class="removed">
+        <span class="helps-label">Removed by you</span>
+        {% for s in view.removed %}
+        <form {{ post("/profiles/%d/gaps"|format(view.id)) }} class="inline">
+          <input type="hidden" name="skill_id" value="{{ s.id }}"><input type="hidden" name="level" value="3">
+          <button type="submit" class="chip chip-button" title="Put it back">↺ {{ s.name }}</button>
+        </form>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <form class="search" method="get" action="/profiles/{{ view.id }}" role="search">
+        <input type="search" name="gq" placeholder="Add a skill the goal didn't mention…" autocomplete="off"
+               aria-label="Search skills to add to gaps"
+               hx-get="/profiles/{{ view.id }}/search?for=gaps" hx-trigger="input changed delay:150ms, search"
+               hx-target="#gap-results" hx-swap="innerHTML">
+      </form>
+      <div id="gap-results" class="results">{% if gap_results %}{% with results=gap_results, target="gaps", known=gap_known, query=gap_query %}{% include "partials/_search_results.html" %}{% endwith %}{% endif %}</div>
+    </div>
+  {% endif %}
+</section>

@@ -5,6 +5,7 @@ profile and keeps finished work (D8). Each use case commits once, at the end.
 """
 
 from datetime import date
+from typing import NamedTuple
 
 from pydantic import BaseModel, ConfigDict
 from sqlmodel import Session
@@ -65,6 +66,7 @@ class ProfileView(BaseModel):
     removed: tuple[Skill, ...]
     steps: tuple[TrackedStep, ...]
     unlocked: frozenset[SkillId]
+    blockers: dict[SkillId, tuple[str, ...]]
     summary: ProgressSummary
     readiness: Readiness | None
     comparison: tuple[GoalOption, ...]
@@ -81,7 +83,22 @@ def _analyze(
     return reading, analyze_gaps(profile.levels, reading.requirements, edits, kb.graph, kb.pairs)
 
 
-def _replan(session: Session, kb: Knowledge, profile_id: ProfileId) -> None:
+class _Tick(NamedTuple):
+    """A step just ticked or unticked, and the path as the user saw it before."""
+
+    before: tuple[TrackedStep, ...]
+    name: str
+    done: bool
+
+
+def _replan(
+    session: Session, kb: Knowledge, profile_id: ProfileId, *, tick: _Tick | None = None
+) -> None:
+    """Rebuild the path and record what changed.
+
+    A tick is saved before the replan, so its change is compared with the path that was
+    on screen: hours and next step before, and the step completed or reopened.
+    """
     profile = repo.get_profile(session, profile_id)
     current = repo.get_steps(session, profile_id)
     analyzed = _analyze(kb, profile, session, profile_id)
@@ -91,7 +108,18 @@ def _replan(session: Session, kb: Knowledge, profile_id: ProfileId) -> None:
         return
     _, analysis = analyzed
     new_path = build_path(analysis.gaps, kb.graph, years_experience=profile.years_experience)
-    merged, change = replan(current, new_path)
+    met = frozenset(m.skill_id for m in analysis.met)
+    merged, change = replan(current, new_path, met=met)
+    if tick is not None:
+        seen = summarize(tick.before)
+        change = change.model_copy(
+            update={
+                "completed": (tick.name,) if tick.done else (),
+                "reopened": () if tick.done else (tick.name,),
+                "hours_before": seen.hours_left,
+                "next_before": seen.next_step.name if seen.next_step else None,
+            }
+        )
     repo.save_steps(session, profile_id, merged, repo.get_levels_before(session, profile_id))
     repo.save_last_change(session, profile_id, change)
 
@@ -131,6 +159,16 @@ def compare_goals(
     )[:top]
     options = [*([current] if current else []), *others]
     return tuple(sorted(options, key=lambda o: (-o.percent, o.hours_left)))
+
+
+def _blockers(steps: tuple[TrackedStep, ...]) -> dict[SkillId, tuple[str, ...]]:
+    """For each open step: the names of the open steps it still waits for."""
+    open_names = {t.step.skill_id: t.step.name for t in steps if not t.done}
+    return {
+        t.step.skill_id: tuple(open_names[r] for r in t.step.requires if r in open_names)
+        for t in steps
+        if not t.done
+    }
 
 
 def get_view(
@@ -177,6 +215,7 @@ def get_view(
         ),
         steps=steps,
         unlocked=frozenset(t.step.skill_id for t in steps if is_unlocked(t.step, steps)),
+        blockers=_blockers(steps),
         summary=summarize(steps),
         readiness=readiness,
         comparison=compare_goals(profile, current, kb, today),
@@ -294,5 +333,5 @@ def mark_step(
 
     repo.save_profile(session, profile_id, profile)
     repo.save_steps(session, profile_id, mark(steps, skill_id, done=done), levels_before)
-    _replan(session, kb, profile_id)
+    _replan(session, kb, profile_id, tick=_Tick(before=steps, name=tracked.step.name, done=done))
     session.commit()

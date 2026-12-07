@@ -1,0 +1,30 @@
+{% from "partials/_macros.html" import post, oob_attr %}
+{% set p = view.profile %}
+{% set current_kind = p.goal.kind if p.goal else GoalKind.ROLE %}
+<section id="goal" class="card"{{ oob_attr(oob) }}>
+  <h2 class="card-title"><span class="num">2</span> Your goal</h2>
+  <form {{ post("/profiles/%d/goal"|format(view.id)) }} class="goal-form">
+    <div class="segmented" role="radiogroup" aria-label="Goal kind">
+      {% for kind in GoalKind %}
+      <label><input type="radio" name="kind" value="{{ kind.value }}"{% if kind == current_kind %} checked{% endif %}><span>{{ kind.value|capitalize }}</span></label>
+      {% endfor %}
+    </div>
+    <textarea name="text" rows="7" maxlength="20000" class="paste"
+              placeholder="Paste a job post, describe a project, or just write “move to Go”.">{{ p.goal.text if p.goal else "" }}</textarea>
+    <div class="goal-actions">
+      <button type="submit" class="btn">Analyse goal</button>
+      <span class="muted small">Skills are matched against the skill graph. No API key needed.</span>
+    </div>
+  </form>
+  <div class="presets">
+    <span class="presets-label">Try an example</span>
+    {% for preset in presets %}
+    <form {{ post("/profiles/%d/goal"|format(view.id)) }}>
+      <input type="hidden" name="kind" value="{{ preset.kind.value }}">
+      <input type="hidden" name="text" value="{{ preset.text }}">
+      <button type="submit" class="chip chip-button"><small>{{ preset.kind.value }}</small> {{ preset.title }}</button>
+    </form>
+    {% endfor %}
+  </div>
+  {% include "partials/_goal_reading.html" %}
+</section>

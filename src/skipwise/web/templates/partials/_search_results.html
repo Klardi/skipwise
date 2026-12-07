@@ -1,0 +1,24 @@
+{% from "partials/_macros.html" import post %}
+{# Results for the skill picker (target "skills") or the gap adder (target "gaps"). #}
+{% set action = "/profiles/%d/%s"|format(view_id, target) %}
+{% if results %}
+<ul class="result-list">
+  {% for s in results %}
+  <li class="result">
+    <span class="result-name">{{ s.name }}{% if s.parent_id %} <small>in {{ graph.get(s.parent_id).name }}</small>{% endif %}</span>
+    {% if s.id in known %}
+      <span class="tag">{{ "known" if target == "skills" else "in gaps" }}</span>
+    {% else %}
+    <form {{ post(action) }} class="pills" aria-label="Add {{ s.name }}">
+      <input type="hidden" name="skill_id" value="{{ s.id }}">
+      {% for lvl in range(1, 6) %}
+      <button type="submit" name="level" value="{{ lvl }}" class="pill" title="Add as {{ SkillLevel(lvl).label }}">{{ SkillLevel(lvl).label[:1] }}</button>
+      {% endfor %}
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% elif query %}
+<p class="empty">No skill matches “{{ query }}”.</p>
+{% endif %}

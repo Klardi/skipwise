@@ -1,0 +1,44 @@
+{% from "partials/_macros.html" import post, oob_attr, helps, level_name, hours %}
+{% set s = view.summary %}
+<section id="path" class="card"{{ oob_attr(oob) }}>
+  <div class="card-head">
+    <h2 class="card-title"><span class="num">4</span> Learning path</h2>
+    {% if s.total_steps %}<span class="muted small">{{ s.done_steps }}/{{ s.total_steps }} steps · {{ s.hours_done }} h done · {{ s.hours_left }} h left</span>{% endif %}
+  </div>
+  {% if not view.steps %}
+    <p class="empty">{{ "Nothing to learn for this goal: you are ready." if view.analysis else "Your path appears here once you set a goal." }}</p>
+  {% else %}
+  <div class="progress" role="progressbar" aria-valuenow="{{ s.percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Path progress">
+    <div class="bar" style="width: {{ s.percent }}%"></div>
+  </div>
+  <p class="next-line">
+    {% if s.next_step %}Next up: <strong>{{ s.next_step.name }}</strong> · {{ hours(s.next_step.est_hours) }}{% else %}Every step is done. 🎉{% endif %}
+  </p>
+  <ol class="timeline">
+  {% for t in view.steps %}
+    {% set st = t.step %}
+    {% set locked = not t.done and st.skill_id not in view.unlocked %}
+    {% set is_next = s.next_step and s.next_step.skill_id == st.skill_id %}
+    <li class="tl-step{% if t.done %} done{% endif %}{% if locked %} locked{% endif %}{% if is_next %} next{% endif %}">
+      <form {{ post("/profiles/%d/steps/%d"|format(view.id, st.skill_id)) }} class="tl-node">
+        <input type="hidden" name="done" value="{{ 'false' if t.done else 'true' }}">
+        <button type="submit" class="node" aria-pressed="{{ 'true' if t.done else 'false' }}"
+                aria-label="{{ 'Mark ' ~ st.name ~ ' as not done' if t.done else 'Mark ' ~ st.name ~ ' as done' }}">
+          {% if t.done %}✓{% else %}{{ loop.index }}{% endif %}
+        </button>
+      </form>
+      <div class="tl-body">
+        <div class="tl-head">
+          <strong class="tl-name">{{ st.name }}</strong>
+          <span class="levels">{{ st.from_level.label }} → <span class="to">{{ level_name(st.target_level) }}</span></span>
+          {% if locked %}<span class="tag tag-locked" title="Finish the steps it builds on first">🔒 after {{ view.blockers[st.skill_id]|join(", ") }}</span>{% endif %}
+          <span class="tl-hours">{{ hours(st.est_hours) }}{% if st.hours_saved %} <span class="saved">−{{ st.hours_saved }} h</span>{% endif %}</span>
+        </div>
+        <p class="why"><span class="why-label">Why</span> {{ st.why }}</p>
+        {{ helps(st.transfer) }}
+      </div>
+    </li>
+  {% endfor %}
+  </ol>
+  {% endif %}
+</section>

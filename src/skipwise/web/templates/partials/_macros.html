@@ -1,0 +1,22 @@
+{# Shared bits. `post(url)` makes a form that works without JavaScript (303 redirect) and,
+   with HTMX, posts in place and lets the response swap sections out of band. #}
+{% macro post(url) -%}
+method="post" action="{{ url }}" hx-post="{{ url }}" hx-swap="none"
+{%- endmacro %}
+
+{% macro oob_attr(oob) -%}
+{% if oob %} hx-swap-oob="true"{% endif %}
+{%- endmacro %}
+
+{% macro level_name(level) -%}{{ SkillLevel(level).label }}{%- endmacro %}
+
+{% macro helps(sources) -%}
+{% if sources %}
+<div class="helps">
+  <span class="helps-label">You already know</span>
+  {% for t in sources %}<span class="chip chip-bridge" title="{{ t.via.value }}">{{ t.name }} <small>{{ t.level.label }}</small></span>{% endfor %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro hours(h) -%}{{ h }}&nbsp;h{%- endmacro %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ view.profile.display_name }} · Skipwise{% endblock %}
+{% block topbar %}<a href="/" class="topbar-link">All profiles</a>{% endblock %}
+{% block content %}
+{% with oob=False %}
+<div class="dashboard">
+  {% include "partials/_headline.html" %}
+  <div class="columns">
+    <div class="col col-left">
+      {% include "partials/_skills.html" %}
+      {% include "partials/_goal.html" %}
+      {% include "partials/_compare.html" %}
+    </div>
+    <div class="col col-right">
+      {% include "partials/_changes.html" %}
+      {% include "partials/_path.html" %}
+      {% include "partials/_gaps.html" %}
+    </div>
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

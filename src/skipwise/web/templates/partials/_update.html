@@ -1,0 +1,12 @@
+{# The HTMX answer to every change: each section that may have changed, swapped out of band.
+   The goal form is only re-sent when the goal itself changed, so typing is never lost. #}
+{% with oob=True %}
+{% include "partials/_headline.html" %}
+{% include "partials/_skills.html" %}
+{% if goal_changed %}{% include "partials/_goal.html" %}{% else %}{% include "partials/_goal_reading.html" %}{% endif %}
+{% include "partials/_compare.html" %}
+{% include "partials/_gaps.html" %}
+{% include "partials/_path.html" %}
+{% include "partials/_changes.html" %}
+{% endwith %}
+<div id="toast" class="toast" hx-swap-oob="true"></div>

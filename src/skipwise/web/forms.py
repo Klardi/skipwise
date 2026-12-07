@@ -15,6 +15,10 @@ class DetailsForm(_Form):
     years_experience: int = Field(ge=0, le=60)
 
 
+class PaceForm(_Form):
+    hours_per_week: int = Field(ge=1, le=80)
+
+
 class SkillLevelForm(_Form):
     skill_id: int
     level: KnownLevel

@@ -1,5 +1,6 @@
-"""Web: the pages and form posts for capabilities 1 to 4, with no API key."""
+"""Web: the dashboard, with and without HTMX, for capabilities 1 to 4 and no API key."""
 
+import re
 from collections.abc import Iterator
 
 import pytest
@@ -9,7 +10,9 @@ from skipwise.config import Settings
 from skipwise.web.app import create_app
 from tests.conftest import REPO_ROOT
 
-PHP, LARAVEL, PYTHON, DJANGO = 1, 4, 75, 57
+PHP, LARAVEL, PYTHON, DJANGO, DOCKER = 1, 4, 75, 57, 13
+HX = {"HX-Request": "true"}
+GOAL = {"kind": "role", "text": "Python backend: FastAPI and Django."}
 
 
 @pytest.fixture
@@ -25,74 +28,129 @@ def create(client: TestClient, name: str = "JS/PHP developer", years: int = 8) -
     return str(response.url.path)
 
 
+@pytest.fixture
+def page(client: TestClient) -> str:
+    page = create(client)
+    client.post(f"{page}/skills", data={"skill_id": PHP, "level": 4})
+    client.post(f"{page}/skills", data={"skill_id": LARAVEL, "level": 4})
+    client.post(f"{page}/goal", data=GOAL)
+    return page
+
+
+def oob_ids(html: str) -> set[str]:
+    return set(re.findall(r'id="([\w-]+)"[^>]*hx-swap-oob="true"', html))
+
+
 def test_health(client: TestClient) -> None:
     assert client.get("/health").json() == {"status": "ok"}
 
 
-def test_home_lists_profiles(client: TestClient) -> None:
-    assert "No profiles yet" in client.get("/").text
+def test_home_lists_profiles_and_offers_demo(client: TestClient) -> None:
+    assert "Load demo profiles" in client.get("/").text
     create(client)
     assert "JS/PHP developer" in client.get("/").text
 
 
-def test_full_flow_from_profile_to_progress(client: TestClient) -> None:
-    page = create(client)
-    client.post(f"{page}/skills", data={"skill_id": PHP, "level": 4})
-    client.post(f"{page}/skills", data={"skill_id": LARAVEL, "level": 4})
+def test_demo_profiles_land_on_a_full_dashboard(client: TestClient) -> None:
+    html = client.post("/demo").text
+    assert "Demo: JS/PHP developer" in html
+    assert "% ready" in html
+    assert "Head start" in html
+    assert "Demo: newcomer" in client.get("/").text
 
-    html = client.post(
-        f"{page}/goal", data={"kind": "role", "text": "Python backend: FastAPI and Django."}
-    ).text
-    assert "read from your text" in html
-    assert "Gap analysis" in html
-    assert "bridge from Laravel" in html
-    assert "Next: <strong>Python</strong>" in html
 
-    html = client.post(f"{page}/steps/{PYTHON}", data={"done": "true"}).text
-    assert "1 of 3 steps" in html
-    assert "What changed" in html
+def test_dashboard_shows_every_capability(client: TestClient, page: str) -> None:
+    html = client.get(page).text
+    for section in ("Your skills", "Your goal", "Gap analysis", "Learning path", "What changed"):
+        assert section in html
+    assert "Matched in your text" in html
+    assert "Saved by transfer" in html
+    assert "Ready by" in html
+    assert "How close are you?" in html
+    assert 'class="chip chip-bridge"' in html  # what you already know that helps
 
-    html = client.post(f"{page}/gaps/{DJANGO}/remove").text
+
+def test_htmx_post_returns_only_out_of_band_sections(client: TestClient, page: str) -> None:
+    html = client.post(f"{page}/steps/{PYTHON}", data={"done": "true"}, headers=HX).text
+    assert "<html" not in html
+    assert {"headline", "skills", "compare", "gaps", "path", "changes", "goal-reading"} <= oob_ids(
+        html
+    )
+    assert "goal" not in oob_ids(html)  # typing in the goal box is never overwritten
+    assert "1/3 steps" in html
+
+
+def test_changing_the_goal_resends_the_goal_form(client: TestClient, page: str) -> None:
+    html = client.post(f"{page}/goal", data={"kind": "stack", "text": "move to Go"}, headers=HX)
+    assert "goal" in oob_ids(html.text)
+
+
+def test_live_search_marks_known_skills(client: TestClient, page: str) -> None:
+    html = client.get(f"{page}/search", params={"for": "skills", "q": "lar"}).text
+    assert "Laravel" in html
+    assert "known" in html
+    html = client.get(f"{page}/search", params={"for": "gaps", "gq": "dock"}).text
+    assert "Docker" in html
+    assert f'action="{page}/gaps"' in html
+
+
+def test_search_works_without_javascript(client: TestClient, page: str) -> None:
+    html = client.get(page, params={"q": "docker"}).text
+    assert 'class="result-list"' in html
+    assert "Docker" in html
+
+
+def test_gap_edits_and_what_changed(client: TestClient, page: str) -> None:
+    html = client.post(f"{page}/gaps/{DJANGO}/remove", headers=HX).text
     assert "Removed by you" in html
-    assert "Removed: Django" in html
+    assert "ch-removed" in html
+    html = client.post(f"{page}/gaps", data={"skill_id": DOCKER, "level": 2}, headers=HX).text
+    assert "ch-added" in html
 
 
-def test_goal_with_no_known_skills_uses_an_example(client: TestClient) -> None:
-    page = create(client)
-    html = client.post(f"{page}/goal", data={"kind": "stack", "text": "something new"}).text
-    assert "example used" in html
+def test_pace_moves_the_ready_by_date(client: TestClient, page: str) -> None:
+    def ready_by(html: str) -> str:
+        match = re.search(r"<dt>Ready by</dt>\s*<dd>([^<]+)</dd>", html)
+        assert match is not None
+        return match.group(1)
+
+    slow = ready_by(client.post(f"{page}/pace", data={"hours_per_week": 2}, headers=HX).text)
+    fast = ready_by(client.post(f"{page}/pace", data={"hours_per_week": 40}, headers=HX).text)
+    assert slow != fast
 
 
-def test_posts_redirect_with_303_so_the_app_works_without_javascript(client: TestClient) -> None:
-    page = create(client)
+def test_plain_posts_redirect_with_303(client: TestClient, page: str) -> None:
     response = client.post(
-        f"{page}/skills", data={"skill_id": PHP, "level": 4}, follow_redirects=False
+        f"{page}/skills", data={"skill_id": DOCKER, "level": 2}, follow_redirects=False
     )
     assert response.status_code == 303
-    assert response.headers["location"] == f"{page}#profile"
+    assert response.headers["location"] == f"{page}#skills"
 
 
 @pytest.mark.parametrize(
-    ("path", "data"),
+    "data",
     [
-        ("/profiles", {"display_name": "", "years_experience": 3}),
-        ("/profiles", {"display_name": "X", "years_experience": 99}),
+        {"display_name": "", "years_experience": 3},
+        {"display_name": "X", "years_experience": 99},
     ],
 )
-def test_invalid_forms_are_rejected(client: TestClient, path: str, data: dict[str, object]) -> None:
-    assert client.post(path, data=data).status_code == 422
+def test_invalid_forms_get_a_422_page(client: TestClient, data: dict[str, object]) -> None:
+    response = client.post("/profiles", data=data)
+    assert response.status_code == 422
+    assert "Please check" in response.text
 
 
-def test_json_bodies_are_not_forms(client: TestClient) -> None:
-    assert client.post("/profiles", json={"display_name": "X"}).status_code == 422
+def test_htmx_errors_come_back_as_a_toast(client: TestClient, page: str) -> None:
+    response = client.post(f"{page}/pace", data={"hours_per_week": 0}, headers=HX)
+    assert response.status_code == 422
+    assert 'id="toast"' in response.text
+    assert "hours_per_week" in response.text
+    response = client.post(f"{page}/steps/999999", data={"done": "true"}, headers=HX)
+    assert response.status_code == 400
+    assert "toast-error" in response.text
 
 
 def test_unknown_profile_is_a_404_page(client: TestClient) -> None:
     response = client.get("/profiles/999")
     assert response.status_code == 404
     assert "no profile with id 999" in response.text
-
-
-def test_unknown_skill_is_a_400_page(client: TestClient) -> None:
-    page = create(client)
-    assert client.post(f"{page}/skills", data={"skill_id": 999999, "level": 3}).status_code == 400

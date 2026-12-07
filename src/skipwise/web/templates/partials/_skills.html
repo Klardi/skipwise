@@ -1,0 +1,45 @@
+{% from "partials/_macros.html" import post, oob_attr %}
+{% set p = view.profile %}
+<section id="skills" class="card"{{ oob_attr(oob) }}>
+  <div class="card-head">
+    <h2 class="card-title"><span class="num">1</span> Your skills</h2>
+    <details class="edit-details">
+      <summary class="btn btn-ghost btn-small">Edit profile</summary>
+      <form {{ post("/profiles/%d/details"|format(view.id)) }} class="stack">
+        <label class="field">Name <input name="display_name" value="{{ p.display_name }}" required maxlength="80"></label>
+        <label class="field">Years of experience <input name="years_experience" type="number" min="0" max="60" value="{{ p.years_experience }}" required></label>
+        <button type="submit" class="btn btn-small">Save</button>
+      </form>
+    </details>
+  </div>
+
+  <form class="search" method="get" action="/profiles/{{ view.id }}" role="search">
+    <input type="search" name="q" placeholder="Search skills, e.g. laravel, docker…" autocomplete="off"
+           aria-label="Search skills to add"
+           hx-get="/profiles/{{ view.id }}/search?for=skills" hx-trigger="input changed delay:150ms, search"
+           hx-target="#skill-results" hx-swap="innerHTML">
+  </form>
+  <div id="skill-results" class="results">{% if skill_results %}{% include "partials/_search_results.html" %}{% endif %}</div>
+
+  <ul class="skill-list">
+  {% for k in p.skills|sort(attribute="skill_id") %}
+    {% set name = graph.get(k.skill_id).name %}
+    <li class="skill-row">
+      <span class="skill-name">{{ name }}</span>
+      <form {{ post("/profiles/%d/skills"|format(view.id)) }} class="pills" aria-label="Level for {{ name }}">
+        <input type="hidden" name="skill_id" value="{{ k.skill_id }}">
+        {% for lvl in range(1, 6) %}
+        <button type="submit" name="level" value="{{ lvl }}" class="pill{% if lvl == k.level %} on{% endif %}"
+                title="{{ SkillLevel(lvl).label }}" aria-pressed="{{ 'true' if lvl == k.level else 'false' }}">{{ SkillLevel(lvl).label[:1] }}</button>
+        {% endfor %}
+      </form>
+      <form {{ post("/profiles/%d/skills/%d/delete"|format(view.id, k.skill_id)) }}>
+        <button type="submit" class="icon-btn" aria-label="Remove {{ name }}" title="Remove">×</button>
+      </form>
+    </li>
+  {% else %}
+    <li class="empty">Search above and add the skills you already have.</li>
+  {% endfor %}
+  </ul>
+  {% if p.skills %}<p class="legend">A Aware · B Beginner · W Working · S Strong · E Expert</p>{% endif %}
+</section>

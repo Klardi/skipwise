@@ -187,3 +187,40 @@ def test_without_a_goal_the_comparison_suggests_presets(session: Session, kb: Kn
     options = planner.get_view(session, kb, profile_id).comparison
     assert len(options) == 3
     assert not any(o.is_current for o in options)
+
+
+def test_ticking_reports_the_step_hours_and_next_step(
+    session: Session, kb: Knowledge, php_dev: int
+) -> None:
+    before = planner.get_view(session, kb, php_dev).summary
+    planner.mark_step(session, kb, php_dev, PYTHON, done=True)
+    change = planner.get_view(session, kb, php_dev).last_change
+    assert change is not None
+    assert change.completed == ("Python",)
+    assert change.hours_before == before.hours_left
+    assert change.hours_after < change.hours_before
+    assert change.next_before == "Python"
+    assert not change.is_empty
+
+    planner.mark_step(session, kb, php_dev, PYTHON, done=False)
+    change = planner.get_view(session, kb, php_dev).last_change
+    assert change is not None
+    assert change.reopened == ("Python",)
+
+
+def test_raising_a_skill_to_target_covers_its_step(
+    session: Session, kb: Knowledge, php_dev: int
+) -> None:
+    planner.set_skill(session, kb, php_dev, DJANGO, 3)
+    change = planner.get_view(session, kb, php_dev).last_change
+    assert change is not None
+    assert change.covered == ("Django",)
+    assert change.removed == ()
+
+
+def test_a_new_goal_on_an_empty_path_is_a_first_path(session: Session, kb: Knowledge) -> None:
+    profile_id = planner.create_profile(session, SkillProfile(display_name="X"), kb)
+    planner.set_goal(session, kb, profile_id, Goal(kind=GoalKind.ROLE, text="Docker"))
+    change = planner.get_view(session, kb, profile_id).last_change
+    assert change is not None
+    assert change.is_first

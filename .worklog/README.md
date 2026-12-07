@@ -154,6 +154,18 @@ Entries are added with the `/decision` slash command (`.claude/skills/decision/S
 - **Commits:** `2684320`, `0c770fb`
 - **Looking back:** _to fill in at the end_
 
+### D12. One dashboard; each action swaps only the sections it changes
+
+- **When:** day 3
+- **Area:** interface
+- **Context:** after testing, the first UI felt like a student form app: separate forms, whole-workspace swaps, no live feedback.
+- **Options considered:** one partial template per section, with HTMX swapping only what changed (out of band); keep swapping the whole workspace on every action.
+- **Choice:** a dashboard of partials (headline, skills, goal, comparison, gaps, path, what changed). Every HTMX post answers with the affected sections swapped out of band; plain posts still get a 303 redirect. Live skill search, level pills, gap cards in three groups, a path timeline, and errors as toasts. One accent colour, system fonts, small settle animations.
+- **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: smaller swaps feel instant and nothing jumps, and the redirects keep the app usable without JavaScript. Trade-off: more templates, and each action re-renders several sections on the server.
+- **Agent's role:** the agent built the dashboard and tested it in my browser. That test found three misleading "what changed" messages (first path, covered skills, ticks), which it fixed with tests. The goal form is only re-sent when the goal changes, so unsaved typing is never lost.
+- **Commits:** filled in as I go
+- **Looking back:** _to fill in at the end_
+
 ### D13. Readiness from hours left; no migrations, a fresh database instead
 
 - **When:** day 3
