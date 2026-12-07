@@ -1,0 +1,188 @@
+"""Planner use cases: edit a profile, its goal and its gaps, track progress, and replan.
+
+Every change that can affect the path ends in `_replan`, which rebuilds the path from the
+profile and keeps finished work (D8). Each use case commits once, at the end.
+"""
+
+from pydantic import BaseModel, ConfigDict
+from sqlmodel import Session
+
+from skipwise.db import repository as repo
+from skipwise.db.repository import ProfileId
+from skipwise.domain.gaps import GapAnalysis, analyze_gaps
+from skipwise.domain.goals import Goal, GoalReading, SkillRequirement, read_goal
+from skipwise.domain.levels import SkillLevel
+from skipwise.domain.path import build_path
+from skipwise.domain.profile import SkillProfile
+from skipwise.domain.progress import (
+    PathChange,
+    ProgressSummary,
+    StepNotFoundError,
+    TrackedStep,
+    is_unlocked,
+    mark,
+    replan,
+    summarize,
+)
+from skipwise.domain.skills import SkillId
+from skipwise.services.knowledge import Knowledge
+
+
+class ProfileView(BaseModel):
+    """Everything the profile page shows, computed from stored state."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: ProfileId
+    profile: SkillProfile
+    reading: GoalReading | None
+    analysis: GapAnalysis | None
+    steps: tuple[TrackedStep, ...]
+    unlocked: frozenset[SkillId]
+    summary: ProgressSummary
+    last_change: PathChange | None
+
+
+def _analyze(
+    kb: Knowledge, profile: SkillProfile, session: Session, profile_id: ProfileId
+) -> tuple[GoalReading, GapAnalysis] | None:
+    if profile.goal is None:
+        return None
+    reading = read_goal(profile.goal, kb.graph, kb.catalog)
+    edits = repo.get_adjustments(session, profile_id)
+    return reading, analyze_gaps(profile.levels, reading.requirements, edits, kb.graph, kb.pairs)
+
+
+def _replan(session: Session, kb: Knowledge, profile_id: ProfileId) -> None:
+    profile = repo.get_profile(session, profile_id)
+    current = repo.get_steps(session, profile_id)
+    analyzed = _analyze(kb, profile, session, profile_id)
+    if analyzed is None:
+        repo.save_steps(session, profile_id, (), {})
+        repo.save_last_change(session, profile_id, None)
+        return
+    _, analysis = analyzed
+    new_path = build_path(analysis.gaps, kb.graph, years_experience=profile.years_experience)
+    merged, change = replan(current, new_path)
+    repo.save_steps(session, profile_id, merged, repo.get_levels_before(session, profile_id))
+    repo.save_last_change(session, profile_id, change)
+
+
+def get_view(session: Session, kb: Knowledge, profile_id: ProfileId) -> ProfileView:
+    profile = repo.get_profile(session, profile_id)
+    analyzed = _analyze(kb, profile, session, profile_id)
+    steps = repo.get_steps(session, profile_id)
+    return ProfileView(
+        id=profile_id,
+        profile=profile,
+        reading=analyzed[0] if analyzed else None,
+        analysis=analyzed[1] if analyzed else None,
+        steps=steps,
+        unlocked=frozenset(t.step.skill_id for t in steps if is_unlocked(t.step, steps)),
+        summary=summarize(steps),
+        last_change=repo.get_last_change(session, profile_id),
+    )
+
+
+def create_profile(session: Session, profile: SkillProfile, kb: Knowledge) -> ProfileId:
+    profile.check_against(kb.graph)
+    profile_id = repo.create_profile(session, profile)
+    _replan(session, kb, profile_id)
+    session.commit()
+    return profile_id
+
+
+def update_details(
+    session: Session, kb: Knowledge, profile_id: ProfileId, *, display_name: str, years: int
+) -> None:
+    """Name and years of experience; years change the hour estimates."""
+    profile = repo.get_profile(session, profile_id)
+    updated = SkillProfile.model_validate(
+        {**profile.model_dump(), "display_name": display_name, "years_experience": years}
+    )
+    repo.save_profile(session, profile_id, updated)
+    _replan(session, kb, profile_id)
+    session.commit()
+
+
+def set_skill(
+    session: Session, kb: Knowledge, profile_id: ProfileId, skill_id: SkillId, level: int
+) -> None:
+    kb.graph.get(skill_id)
+    profile = repo.get_profile(session, profile_id)
+    repo.save_profile(session, profile_id, profile.with_skill(skill_id, level))
+    _replan(session, kb, profile_id)
+    session.commit()
+
+
+def remove_skill(session: Session, kb: Knowledge, profile_id: ProfileId, skill_id: SkillId) -> None:
+    profile = repo.get_profile(session, profile_id)
+    repo.save_profile(session, profile_id, profile.without_skill(skill_id))
+    _replan(session, kb, profile_id)
+    session.commit()
+
+
+def set_goal(session: Session, kb: Knowledge, profile_id: ProfileId, goal: Goal) -> None:
+    profile = repo.get_profile(session, profile_id)
+    repo.save_profile(session, profile_id, profile.model_copy(update={"goal": goal}))
+    _replan(session, kb, profile_id)
+    session.commit()
+
+
+def add_gap(
+    session: Session, kb: Knowledge, profile_id: ProfileId, skill_id: SkillId, level: int
+) -> None:
+    """Add a skill the goal did not ask for (or undo removing one)."""
+    kb.graph.get(skill_id)
+    edits = repo.get_adjustments(session, profile_id)
+    if skill_id in edits.removed:
+        edits = edits.model_copy(update={"removed": edits.removed - {skill_id}})
+    else:
+        edits = edits.add(
+            SkillRequirement(skill_id=skill_id, target_level=level, reason="Added by you.")
+        )
+    repo.save_adjustments(session, profile_id, edits)
+    _replan(session, kb, profile_id)
+    session.commit()
+
+
+def remove_gap(session: Session, kb: Knowledge, profile_id: ProfileId, skill_id: SkillId) -> None:
+    edits = repo.get_adjustments(session, profile_id).remove(skill_id)
+    repo.save_adjustments(session, profile_id, edits)
+    _replan(session, kb, profile_id)
+    session.commit()
+
+
+def mark_step(
+    session: Session, kb: Knowledge, profile_id: ProfileId, skill_id: SkillId, *, done: bool
+) -> None:
+    """Tick or untick a step, and keep the profile true to it (D11).
+
+    Ticking raises the skill in the profile to the step's target and remembers the level
+    it had; unticking restores that level. Then the path is replanned, because a newly
+    learned skill can give a head start on other steps.
+    """
+    steps = repo.get_steps(session, profile_id)
+    tracked = next((t for t in steps if t.step.skill_id == skill_id), None)
+    if tracked is None:
+        raise StepNotFoundError(skill_id)
+    if tracked.done == done:
+        return  # already in that state, e.g. a double click
+    profile = repo.get_profile(session, profile_id)
+    levels_before = repo.get_levels_before(session, profile_id)
+    current_level = profile.levels.get(skill_id, SkillLevel.NONE)
+
+    if done:
+        levels_before[skill_id] = current_level
+        new_level = max(current_level, tracked.step.target_level)
+        profile = profile.with_skill(skill_id, new_level)
+    else:
+        restored = levels_before.pop(skill_id, int(tracked.step.from_level))
+        profile = (
+            profile.with_skill(skill_id, restored) if restored else profile.without_skill(skill_id)
+        )
+
+    repo.save_profile(session, profile_id, profile)
+    repo.save_steps(session, profile_id, mark(steps, skill_id, done=done), levels_before)
+    _replan(session, kb, profile_id)
+    session.commit()

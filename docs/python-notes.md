@@ -59,3 +59,5 @@ One line per idiom that differs from JS or PHP, added in the commit that first u
 - `with Session(engine) as session:` is a context manager: the session is closed on exit even if an error is raised, like `try/finally` built into the object.
 - `yield` in a pytest fixture splits setup from teardown: code after `yield` runs when the test ends, like `afterEach`.
 - `session.flush()` sends pending SQL without committing, so an auto-increment id is known before the transaction ends.
+- `@dataclass(frozen=True, slots=True)` is a light immutable record from the standard library, used here for a plain container (`Knowledge`) where Pydantic validation adds nothing.
+- `from skipwise.db import repository as repo` imports a module under a short name and calls `repo.get_profile(...)`, like a PHP `use ... as` alias for a namespace of functions.

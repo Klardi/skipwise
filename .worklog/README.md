@@ -144,6 +144,18 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Commits:** filled in as I go
 - **Looking back:** _to fill in at the end_
 
+### D11. Ticking a step updates the profile, then replans
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** marking a step done could leave the profile saying the skill is still missing, so the profile and the path would drift apart.
+- **Options considered:** ticking raises the skill in the profile to the step's target (unticking restores it); progress tracked separately, with the profile changed only by hand.
+- **Choice:** ticking raises the skill to the step's target and stores the level it had before; unticking restores that level. Every tick replans, so a newly learned skill can shorten other steps (finishing Django gives Pandas a sibling head start), shown as "re-estimated" in the change panel.
+- **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: the profile stays true, and a later replan treats the skill as met. Trade-off: one tick touches the profile, the steps and the change log.
+- **Agent's role:** the agent raised this choice while building the service layer, recommended it, and extended `PathChange` with `re_estimated` so the effect is visible. I agreed.
+- **Commits:** filled in as I go
+- **Looking back:** _to fill in at the end_
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
