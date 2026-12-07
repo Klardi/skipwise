@@ -1,0 +1,21 @@
+{
+  "_comment": "Other spellings people write in goals. Case-sensitive, matched as whole words.",
+  "aliases": {
+    "Go": "Golang",
+    "Postgres": "PostgreSQL",
+    "React": "React.js",
+    "Node": "Node.js",
+    "Vue": "Vue.js",
+    "Express": "Express.js",
+    "NestJS": "Nest.js",
+    "K8s": "Kubernetes",
+    "k8s": "Kubernetes",
+    "TS": "TypeScript",
+    "JS": "JavaScript",
+    "GCP": "Google Cloud",
+    "Power BI": "Microsoft Power BI",
+    "LLM": "AI Engineering",
+    "REST": "REST API",
+    "Copilot": "GitHub Copilot"
+  }
+}

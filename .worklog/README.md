@@ -107,6 +107,18 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Commits:** filled in as I go
 - **Looking back:** _to fill in at the end_
 
+### D5. Goals are free text plus a kind, read by a deterministic matcher
+
+- **When:** day 1
+- **Area:** data
+- **Context:** the brief says a goal is a role, a project or a new stack. The pitch is "paste a goal, see the bridge", and that must work with no API key.
+- **Options considered:** free text plus a kind, read by a deterministic name matcher with fictional presets as the fallback (LLM extraction layered on top later); curated presets only; LLM extraction only.
+- **Choice:** a goal is free text plus a kind (role, project, stack). The matcher finds skill names and a few aliases ("Go", "Postgres") as whole words, longer names first. The target level depends on the kind. If nothing matches, the kind's default fictional preset stands in. Each kind has two presets that double as demo examples.
+- **Why:** "paste a goal" is the pitch, and it must work with no API key. The matcher is the safety net for when the LLM fails. Trade-off: name matching misses skills described in other words, and common words like "design" can match; the user can remove them in gap analysis.
+- **Agent's role:** I asked for generic goals with a kind instead of job posts only, and for presets as the fallback. The agent chose the target level per kind and the alias list, dropped aliases that clash with ordinary words ("Next", "Spring"), and added a test that every preset's own text finds its listed skills.
+- **Commits:** filled in as I go
+- **Looking back:** _to fill in at the end_
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

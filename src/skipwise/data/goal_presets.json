@@ -1,0 +1,81 @@
+[
+  {
+    "id": "role-python-backend",
+    "kind": "role",
+    "title": "Python backend developer",
+    "text": "Fictional job post. A small product team is hiring a Python backend developer. You will build typed REST API services with FastAPI on PostgreSQL, ship them in Docker, and keep them healthy on Linux. Nice to have: Redis and GitHub Actions.",
+    "requirements": [
+      {"skill": "Python", "level": 4, "reason": "The language you will write every day."},
+      {"skill": "FastAPI", "level": 3, "reason": "The team's web framework."},
+      {"skill": "REST API", "level": 3, "reason": "Designing the endpoints you expose."},
+      {"skill": "PostgreSQL", "level": 3, "reason": "The production database."},
+      {"skill": "Docker", "level": 2, "reason": "How services are packaged."},
+      {"skill": "Linux", "level": 2, "reason": "Where the services run."},
+      {"skill": "Redis", "level": 1, "reason": "Nice to have: caching."},
+      {"skill": "GitHub Actions", "level": 1, "reason": "Nice to have: CI."}
+    ]
+  },
+  {
+    "id": "role-ai-engineer",
+    "kind": "role",
+    "title": "AI engineer",
+    "text": "Fictional job post. Join a fictional research tools company as an AI engineer. Build RAG pipelines in Python with LangChain and the OpenAI API, practise prompt engineering, and serve results through FastAPI.",
+    "requirements": [
+      {"skill": "Python", "level": 4, "reason": "The language of the AI ecosystem."},
+      {"skill": "RAG", "level": 3, "reason": "Grounding answers in your own data."},
+      {"skill": "LangChain", "level": 2, "reason": "The orchestration library in use."},
+      {"skill": "OpenAI API", "level": 3, "reason": "The model API the team calls."},
+      {"skill": "Prompt Engineering", "level": 3, "reason": "Getting reliable output from models."},
+      {"skill": "FastAPI", "level": 2, "reason": "Serving results to other teams."}
+    ]
+  },
+  {
+    "id": "project-habit-tracker",
+    "kind": "project",
+    "title": "Habit tracker with a small API",
+    "text": "Project idea: a personal habit tracker. A Flask API stores habits in SQLite, the front end is plain HTML and CSS with Tailwind, and tests run with Playwright.",
+    "requirements": [
+      {"skill": "Flask", "level": 2, "reason": "A light framework for a small API."},
+      {"skill": "SQLite", "level": 2, "reason": "Zero-setup storage for one user."},
+      {"skill": "HTML", "level": 2, "reason": "The pages themselves."},
+      {"skill": "Tailwind", "level": 2, "reason": "Styling without writing much CSS."},
+      {"skill": "Playwright", "level": 2, "reason": "End-to-end tests of the real pages."}
+    ]
+  },
+  {
+    "id": "project-data-dashboard",
+    "kind": "project",
+    "title": "Data dashboard from CSV exports",
+    "text": "Project idea: turn monthly CSV exports into a dashboard. Clean the data with Pandas and NumPy, store it in PostgreSQL, and explore it in Microsoft Power BI.",
+    "requirements": [
+      {"skill": "Pandas", "level": 3, "reason": "Cleaning and reshaping the exports."},
+      {"skill": "NumPy", "level": 2, "reason": "Fast numeric work under Pandas."},
+      {"skill": "PostgreSQL", "level": 2, "reason": "A home for the cleaned data."},
+      {"skill": "Microsoft Power BI", "level": 2, "reason": "The dashboard itself."}
+    ]
+  },
+  {
+    "id": "stack-go",
+    "kind": "stack",
+    "title": "Move to Go",
+    "text": "Move to Go: write small services in Go with Docker and Kubernetes, talking to PostgreSQL.",
+    "requirements": [
+      {"skill": "Golang", "level": 4, "reason": "The new language."},
+      {"skill": "Docker", "level": 3, "reason": "Go services ship as small containers."},
+      {"skill": "Kubernetes", "level": 2, "reason": "Where Go services usually run."},
+      {"skill": "PostgreSQL", "level": 3, "reason": "The usual database next to Go."}
+    ]
+  },
+  {
+    "id": "stack-python",
+    "kind": "stack",
+    "title": "Move to Python",
+    "text": "Move to Python: web services with Django and FastAPI, data work with Pandas, tests with pytest-style tooling.",
+    "requirements": [
+      {"skill": "Python", "level": 4, "reason": "The new language."},
+      {"skill": "Django", "level": 3, "reason": "The batteries-included framework."},
+      {"skill": "FastAPI", "level": 3, "reason": "The modern typed framework."},
+      {"skill": "Pandas", "level": 2, "reason": "Everyday data work in Python."}
+    ]
+  }
+]

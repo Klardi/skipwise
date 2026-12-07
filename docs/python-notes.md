@@ -35,3 +35,8 @@ One line per idiom that differs from JS or PHP, added in the commit that first u
 - `MappingProxyType` is a read-only view of a dict, like `Object.freeze` on a map.
 - pytest fixtures are injected by parameter name: a test that takes `graph` gets the `graph` fixture from `conftest.py`, no imports or `beforeEach`.
 - `@pytest.mark.parametrize` runs one test per input, like Jest's `test.each` or PHPUnit data providers.
+- `StrEnum` members are real strings (`GoalKind.ROLE == "role"`), so they serialise to JSON as-is, like a PHP string-backed enum.
+- `importlib.resources.files("skipwise") / "data"` finds files shipped inside the package, wherever it is installed, instead of `__dir__` or `__DIR__` path joins.
+- `(req,) = some_tuple` unpacks and asserts there is exactly one item, a stricter version of JS's `const [req] = arr`.
+- `next((x for x in xs if cond), None)` is the idiom for "first match or None", like JS's `arr.find()` returning `undefined`.
+- A `@property` is a computed attribute read without parentheses (`preset.goal`), like a JS getter.
