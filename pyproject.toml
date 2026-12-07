@@ -68,3 +68,4 @@ warn_required_dynamic_aliases = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
+markers = ["stress: seeded random scenarios and load checks (run alone with -m stress)"]

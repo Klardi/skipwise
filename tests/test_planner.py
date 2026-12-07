@@ -224,3 +224,27 @@ def test_a_new_goal_on_an_empty_path_is_a_first_path(session: Session, kb: Knowl
     change = planner.get_view(session, kb, profile_id).last_change
     assert change is not None
     assert change.is_first
+
+
+def test_removing_a_ticked_skill_reopens_its_step(
+    session: Session, kb: Knowledge, php_dev: int
+) -> None:
+    """Found by the stress test: the profile and the path must never disagree (D11)."""
+    planner.mark_step(session, kb, php_dev, PYTHON, done=True)
+    planner.remove_skill(session, kb, php_dev, PYTHON)
+    view = planner.get_view(session, kb, php_dev)
+    python = next(t for t in view.steps if t.step.skill_id == PYTHON)
+    assert not python.done
+    assert view.last_change is not None
+    assert view.last_change.reopened == ("Python",)
+
+
+def test_lowering_a_ticked_skill_reopens_its_step(
+    session: Session, kb: Knowledge, php_dev: int
+) -> None:
+    planner.mark_step(session, kb, php_dev, PYTHON, done=True)
+    planner.set_skill(session, kb, php_dev, PYTHON, 1)
+    view = planner.get_view(session, kb, php_dev)
+    python = next(t for t in view.steps if t.step.skill_id == PYTHON)
+    assert not python.done
+    assert python.step.from_level == 1

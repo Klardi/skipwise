@@ -22,7 +22,7 @@ from skipwise.domain.goals import (
     read_goal,
 )
 from skipwise.domain.levels import SkillLevel
-from skipwise.domain.path import build_path
+from skipwise.domain.path import PathStep, build_path
 from skipwise.domain.profile import SkillProfile
 from skipwise.domain.progress import (
     PathChange,
@@ -98,9 +98,22 @@ def _replan(
 
     A tick is saved before the replan, so its change is compared with the path that was
     on screen: hours and next step before, and the step completed or reopened.
+
+    A finished step whose skill the profile no longer has at the step's target (the user
+    removed or lowered it) is reopened, so the profile and the path never disagree (D11).
     """
     profile = repo.get_profile(session, profile_id)
-    current = repo.get_steps(session, profile_id)
+    shown = repo.get_steps(session, profile_id)
+    levels_before = repo.get_levels_before(session, profile_id)
+    stale = tuple(
+        t.step
+        for t in shown
+        if t.done and profile.levels.get(t.step.skill_id, 0) < t.step.target_level
+    )
+    current = shown
+    for step in stale:
+        current = mark(current, step.skill_id, done=False)
+        levels_before.pop(step.skill_id, None)
     analyzed = _analyze(kb, profile, session, profile_id)
     if analyzed is None:
         repo.save_steps(session, profile_id, (), {})
@@ -110,6 +123,14 @@ def _replan(
     new_path = build_path(analysis.gaps, kb.graph, years_experience=profile.years_experience)
     met = frozenset(m.skill_id for m in analysis.met)
     merged, change = replan(current, new_path, met=met)
+    if stale:
+        change = change.model_copy(
+            update={
+                "reopened": tuple(s.name for s in stale),
+                "hours_before": summarize(shown).hours_left,
+                "next_before": _step_name(summarize(shown).next_step),
+            }
+        )
     if tick is not None:
         seen = summarize(tick.before)
         change = change.model_copy(
@@ -117,11 +138,15 @@ def _replan(
                 "completed": (tick.name,) if tick.done else (),
                 "reopened": () if tick.done else (tick.name,),
                 "hours_before": seen.hours_left,
-                "next_before": seen.next_step.name if seen.next_step else None,
+                "next_before": _step_name(seen.next_step),
             }
         )
-    repo.save_steps(session, profile_id, merged, repo.get_levels_before(session, profile_id))
+    repo.save_steps(session, profile_id, merged, levels_before)
     repo.save_last_change(session, profile_id, change)
+
+
+def _step_name(step: PathStep | None) -> str | None:
+    return step.name if step else None
 
 
 def _preset_option(
