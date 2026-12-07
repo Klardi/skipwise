@@ -47,3 +47,6 @@ One line per idiom that differs from JS or PHP, added in the commit that first u
 - Sorting by a tuple key (`key=lambda s: (-s.level, s.name)`) sorts by several fields at once, replacing a hand-written comparator.
 - Sets support operators: `removed | {id}` is union and `removed - {id}` is difference, with no `array_merge`/`array_diff` or spread-into-`new Set()`.
 - `for req, _ in pairs:` unpacks tuples in the loop header; `_` is the convention for "unused", like `[, b]` destructuring in JS.
+- `graphlib.TopologicalSorter` is in the standard library: dependency ordering with no package, unlike npm's `toposort`.
+- Parameters after `*` are keyword-only (`estimate_hours(0, 3, has_transfer=True, ...)`), like PHP named arguments but enforced by the signature.
+- `round()` rounds halves to even (`round(2.5) == 2`), unlike JS `Math.round` and PHP `round`.

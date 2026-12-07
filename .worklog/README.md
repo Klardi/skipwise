@@ -131,6 +131,18 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Commits:** filled in as I go
 - **Looking back:** _to fill in at the end_
 
+### D7. Path order: prerequisites first, then shortest step; hours cut by transfer and experience
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** the gaps need an order someone can actually learn in, and estimates that make the "bridge" visible.
+- **Options considered:** topological order with the shortest unlocked step first; the same order with ties broken by goal priority; a flat number of hours per skill.
+- **Choice:** `graphlib.TopologicalSorter` puts graph parents before children; among steps unlocked together the shortest goes first. Hours come from a per-level table, x0.6 when a skill transfers, x0.85 from 5 years and x0.75 from 10 years of experience, never below 1. Each step keeps its base hours so the UI can show hours saved.
+- **Why:** quick wins keep a learner motivated, and transfer and experience should visibly shorten the path in the demo. Trade-off: the numbers are rough heuristics, not measured learning times, and shortest-first can push the step the goal cares most about later.
+- **Agent's role:** the agent proposed the options and the multipliers, and added a test that a PHP/Laravel developer gets a shorter path to FastAPI than a newcomer. Strict mypy caught an int-to-float reassignment in the estimate, which the agent fixed.
+- **Commits:** filled in as I go
+- **Looking back:** _to fill in at the end_
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
