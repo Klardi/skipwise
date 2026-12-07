@@ -18,7 +18,7 @@ Judges score: all five shown working, how idiomatic the Python is, and how well 
 
 ## Hard rules (never break these)
 
-- **Python only.** No JavaScript build step, no Node tooling.
+- **Python only.** No JavaScript build step, no Node tooling. HTMX from a CDN (pinned, with an integrity hash) is the only JavaScript.
 - **Never commit secrets.** No keys, tokens or `.env` values in code, logs, tests, fixtures or stored data. Read secrets only through settings (`SecretStr`).
 - **No client code, client names or client data** anywhere. Presets and examples are fictional.
 - **Never squash, rebase, amend or force-push.** History stays as it is. A mistake gets a new commit.
@@ -33,6 +33,7 @@ Judges score: all five shown working, how idiomatic the Python is, and how well 
 | Command | What it does |
 |---|---|
 | `make install` | `uv sync` and point git at `.githooks/` |
+| `make run` | dev server on http://127.0.0.1:8000 (no API key needed) |
 | `make test` | pytest |
 | `make lint` | `ruff format --check` and `ruff check` |
 | `make typecheck` | `mypy` (strict) |
@@ -46,9 +47,10 @@ Judges score: all five shown working, how idiomatic the Python is, and how well 
 src/skipwise/
   domain/   pure functions and frozen Pydantic models: skill graph, profile, goals, gaps, path, progress
   data/     curated JSON shipped with the package (transfer pairs, fictional goal presets)
-  agent/    (later) LLM client, prompts, output schemas, deterministic fallbacks
-  db/       (later) storage
-  web/      (later) the interface
+  db/       SQLModel tables and the repository (rows never leave it)
+  services/ use cases: the only place where domain logic meets storage (and later, the LLM)
+  web/      FastAPI routes, Jinja2 templates and partials, static CSS; HTMX from a CDN
+  agent/    (next) LLM client, prompts, output schemas, deterministic fallbacks
 tests/      domain tests need no database or network
 ```
 
