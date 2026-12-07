@@ -40,3 +40,6 @@ One line per idiom that differs from JS or PHP, added in the commit that first u
 - `(req,) = some_tuple` unpacks and asserts there is exactly one item, a stricter version of JS's `const [req] = arr`.
 - `next((x for x in xs if cond), None)` is the idiom for "first match or None", like JS's `arr.find()` returning `undefined`.
 - A `@property` is a computed attribute read without parentheses (`preset.goal`), like a JS getter.
+- `@field_validator("skills")` plus `@classmethod` is a custom validation hook on one field, like a Laravel rule closure.
+- `model_copy(update={...})` returns a changed copy of a frozen model, like `{...obj, key: value}` in JS or PHP 8.4's `clone` with properties.
+- `typing.Self` annotates "returns an instance of this class", like PHP's `static` return type.
