@@ -5,6 +5,7 @@
 JavaScript.
 """
 
+import logging
 from datetime import date
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -18,16 +19,25 @@ from skipwise.db import repository as repo
 from skipwise.domain.goals import Goal, GoalKind
 from skipwise.domain.levels import SkillLevel
 from skipwise.domain.profile import SkillProfile
-from skipwise.services import demo, planner
+from skipwise.services import coach, demo, planner
 from skipwise.services.knowledge import Knowledge
-from skipwise.web.deps import KnowledgeDep, SessionDep
-from skipwise.web.forms import DetailsForm, GoalForm, PaceForm, SkillLevelForm, StepForm
+from skipwise.web.deps import KnowledgeDep, LlmDep, SessionDep, agent_status
+from skipwise.web.forms import (
+    DetailsForm,
+    GoalForm,
+    KitForm,
+    PaceForm,
+    SimulateForm,
+    SkillLevelForm,
+    StepForm,
+)
 
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 templates.env.globals["SkillLevel"] = SkillLevel
 templates.env.globals["GoalKind"] = GoalKind
 templates.env.filters["day"] = lambda d: f"{d.day} {d:%b %Y}" if isinstance(d, date) else d
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 SearchTarget = Literal["skills", "gaps"]
@@ -38,10 +48,11 @@ def is_htmx(request: Request) -> bool:
 
 
 def _dashboard_context(
-    session: Session, kb: Knowledge, profile_id: int, **extra: Any
+    request: Request, session: Session, kb: Knowledge, profile_id: int, **extra: Any
 ) -> dict[str, Any]:
     return {
         "view": planner.get_view(session, kb, profile_id),
+        "agent": agent_status(request),
         "graph": kb.graph,
         "presets": kb.catalog.presets,
         **extra,
@@ -61,7 +72,7 @@ def _respond(
         return templates.TemplateResponse(
             request,
             "partials/_update.html",
-            _dashboard_context(session, kb, profile_id, goal_changed=goal_changed),
+            _dashboard_context(request, session, kb, profile_id, goal_changed=goal_changed),
         )
     return RedirectResponse(f"/profiles/{profile_id}#{anchor}", status_code=303)
 
@@ -87,7 +98,9 @@ def health(request: Request) -> dict[str, str]:
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request, session: SessionDep) -> HTMLResponse:
     return templates.TemplateResponse(
-        request, "home.html", {"profiles": repo.list_profiles(session)}
+        request,
+        "home.html",
+        {"profiles": repo.list_profiles(session), "agent": agent_status(request)},
     )
 
 
@@ -117,7 +130,7 @@ def dashboard(
     gq: Annotated[str, Query(max_length=80)] = "",
 ) -> HTMLResponse:
     """The whole dashboard. `q` and `gq` render search results without JavaScript."""
-    context = _dashboard_context(session, kb, profile_id)
+    context = _dashboard_context(request, session, kb, profile_id)
     view = context["view"]
     if q:
         found = _search(kb, view, "skills", q)
@@ -199,9 +212,10 @@ def set_goal(
     profile_id: int,
     session: SessionDep,
     kb: KnowledgeDep,
+    llm: LlmDep,
     form: Annotated[GoalForm, Form()],
 ) -> Response:
-    planner.set_goal(session, kb, profile_id, Goal(kind=form.kind, text=form.text))
+    planner.set_goal(session, kb, profile_id, Goal(kind=form.kind, text=form.text), llm)
     return _respond(request, session, kb, profile_id, "goal", goal_changed=True)
 
 
@@ -236,3 +250,54 @@ def mark_step(
 ) -> Response:
     planner.mark_step(session, kb, profile_id, skill_id, done=form.done)
     return _respond(request, session, kb, profile_id, "path")
+
+
+@router.post("/profiles/{profile_id}/kits/{skill_id}")
+def build_kit(
+    request: Request,
+    profile_id: int,
+    skill_id: int,
+    session: SessionDep,
+    kb: KnowledgeDep,
+    llm: LlmDep,
+    form: Annotated[KitForm, Form()],
+) -> Response:
+    """Write (or show the stored) build kit for one step; HTMX swaps it into the step."""
+    write = coach.rewrite_kit if form.again else coach.kit_for_step
+    step_kit = write(session, kb, llm, profile_id, skill_id)
+    if is_htmx(request):
+        return templates.TemplateResponse(request, "partials/_kit_response.html", {"sk": step_kit})
+    return RedirectResponse(f"/profiles/{profile_id}/kits/{skill_id}", status_code=303)
+
+
+@router.get("/profiles/{profile_id}/kits/{skill_id}", response_class=HTMLResponse)
+def show_kit(
+    request: Request, profile_id: int, skill_id: int, session: SessionDep, kb: KnowledgeDep
+) -> HTMLResponse:
+    """The kit on its own page (no JavaScript needed), never calling the LLM."""
+    step_kit = coach.stored_or_template_kit(session, kb, profile_id, skill_id)
+    return templates.TemplateResponse(
+        request, "kit.html", {"sk": step_kit, "agent": agent_status(request)}
+    )
+
+
+@router.get("/profiles/{profile_id}/plan.md")
+def export_plan(profile_id: int, session: SessionDep, kb: KnowledgeDep) -> Response:
+    """The whole plan as Markdown, ready to keep in a repo and start in a coding agent."""
+    return Response(
+        coach.export_plan(session, kb, profile_id),
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="skipwise-plan.md"'},
+    )
+
+
+@router.post("/agent/simulate")
+def simulate_failure(request: Request, form: Annotated[SimulateForm, Form()]) -> Response:
+    """Make the next LLM calls fail on purpose (or go live again), to show the fallbacks."""
+    request.app.state.failure_mode = form.mode
+    logger.info("failure simulator: %s", form.mode.value)
+    if is_htmx(request):
+        return templates.TemplateResponse(
+            request, "partials/_agent_update.html", {"agent": agent_status(request)}
+        )
+    return RedirectResponse(form.back, status_code=303)

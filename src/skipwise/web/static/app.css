@@ -281,6 +281,42 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--a
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast-error { background: var(--bad); }
+.toast-info { background: var(--ink); }
+
+/* ---------- agent: status, simulator, build kits ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.agent { display: flex; align-items: center; gap: var(--s2); margin-left: var(--s4); padding: 4px 6px 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 0.82rem; }
+.topbar-link + .agent { margin-left: var(--s4); }
+.agent-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px var(--good-soft); }
+.agent.offline .agent-dot { background: #94a3b8; box-shadow: 0 0 0 3px var(--line-2); }
+.agent.simulating { border-color: var(--warn); background: var(--warn-soft); }
+.agent.simulating .agent-dot { background: var(--warn); box-shadow: 0 0 0 3px #fde68a; }
+.agent-form select { width: auto; padding: 3px 8px; font-size: 0.8rem; border-radius: 999px; }
+.source-llm .badge, .badge-llm { background: var(--good); }
+.source-fallback { background: var(--warn-soft); }
+.source-fallback .badge, .badge-fallback { background: var(--warn); }
+.btn-small { padding: 3px 10px; font-size: 0.8rem; }
+.kit-slot { margin-top: var(--s3); }
+.kit-start { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.btn-kit { padding: 5px 12px; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.btn-kit:hover { background: var(--accent); color: #fff; }
+.kit-details > summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--accent-ink); }
+.kit-details > summary .badge { margin-left: var(--s2); font-size: 0.65rem; }
+.kit { margin-top: var(--s3); padding: var(--s4); border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; animation: drop 0.2s var(--ease); }
+.kit h5 { margin: var(--s4) 0 var(--s2); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-2); }
+.kit-title { margin: var(--s3) 0 var(--s1); font-size: 1.05rem; }
+.kit-project { margin: 0; color: var(--ink-2); }
+.kit-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s4); }
+.kit-cols ul, .checklist { margin: 0; padding-left: var(--s4); font-size: 0.9rem; }
+.checklist { list-style: none; padding-left: 0; }
+.checklist li { margin: var(--s1) 0; }
+.checklist label { display: flex; gap: var(--s2); align-items: baseline; font-weight: 400; }
+.checklist input { width: auto; margin: 0; flex: none; }
+.kit-prompt { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; line-height: 1.45; resize: vertical; background: var(--line-2); }
+.kit-actions { display: flex; align-items: center; gap: var(--s3); margin-top: var(--s4); }
+.htmx-indicator { display: none; }
+.htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline; }
+.kit-page { max-width: 860px; margin: 0 auto; }
 
 /* ---------- HTMX transitions ---------- */
 .htmx-request { cursor: progress; }

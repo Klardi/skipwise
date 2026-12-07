@@ -1,0 +1,2 @@
+{% with oob = true %}{% include "partials/_agent.html" %}{% endwith %}
+{% with message = ("Simulator off: AI calls go live again." if agent.mode.value == "off" else agent.mode.label ~ " is on: the next AI calls will fail and fall back."), tone = "info" %}{% include "partials/_toast.html" %}{% endwith %}

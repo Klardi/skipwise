@@ -2,6 +2,7 @@
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from skipwise.agent.llm import FailureMode
 from skipwise.domain.goals import GoalKind
 from skipwise.domain.levels import KnownLevel
 
@@ -31,3 +32,13 @@ class GoalForm(_Form):
 
 class StepForm(_Form):
     done: bool = False
+
+
+class KitForm(_Form):
+    again: bool = False  # ask the LLM again even if a kit is stored
+
+
+class SimulateForm(_Form):
+    mode: FailureMode
+    # Where to go back to without JavaScript: a local path only, never //other-host.
+    back: str = Field(default="/", max_length=200, pattern=r"^/([^/].*)?$")

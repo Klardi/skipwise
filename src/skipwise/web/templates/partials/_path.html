@@ -1,9 +1,11 @@
 {% from "partials/_macros.html" import post, oob_attr, helps, level_name, hours %}
+{% from "partials/_kit.html" import kit_panel, kit_button %}
 {% set s = view.summary %}
 <section id="path" class="card"{{ oob_attr(oob) }}>
   <div class="card-head">
     <h2 class="card-title"><span class="num">4</span> Learning path</h2>
-    {% if s.total_steps %}<span class="muted small">{{ s.done_steps }}/{{ s.total_steps }} steps · {{ s.hours_done }} h done · {{ s.hours_left }} h left</span>{% endif %}
+    {% if s.total_steps %}<span class="muted small">{{ s.done_steps }}/{{ s.total_steps }} steps · {{ s.hours_done }} h done · {{ s.hours_left }} h left</span>
+    <a class="btn-ghost btn-small" href="/profiles/{{ view.id }}/plan.md" download title="Every step with its project, prompt and checklist, as Markdown">⤓ Export plan</a>{% endif %}
   </div>
   {% if not view.steps %}
     <p class="empty">{{ "Nothing to learn for this goal: you are ready." if view.analysis else "Your path appears here once you set a goal." }}</p>
@@ -38,6 +40,17 @@
         </div>
         <p class="why"><span class="why-label">Why</span> {{ st.why }}</p>
         {{ helps(st.transfer) }}
+        {% if not t.done %}
+        <div class="kit-slot" id="kit-{{ st.skill_id }}">
+          {% set kit = view.kits.get(st.skill_id) %}
+          {% if kit %}
+          <details class="kit-details">
+            <summary>Build kit <span class="badge badge-{{ kit.source.value }}">{{ "AI" if kit.source.value == "llm" else "template" }}</span></summary>
+            {{ kit_panel(kit, st, view.id) }}
+          </details>
+          {% else %}{{ kit_button(st, view.id) }}{% endif %}
+        </div>
+        {% endif %}
       </div>
     </li>
   {% endfor %}

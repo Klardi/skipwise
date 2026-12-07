@@ -1,0 +1,49 @@
+{% from "partials/_macros.html" import level_name %}
+{# A build kit: a small project, what carries over, a prompt for a coding agent and a
+   review checklist. The badge says which source wrote it and why. #}
+{% macro kit_panel(result, step, profile_id, kept_previous=false, standalone=false) -%}
+{% set k = result.kit %}
+{% set url = "/profiles/%d/kits/%d"|format(profile_id, step.skill_id) %}
+<div class="kit kit-{{ result.source.value }}">
+  <p class="source source-{{ result.source.value }}">
+    <span class="badge">{{ "AI · " ~ result.model if result.source.value == "llm" else "Fallback · template" }}</span>
+    {{ result.reason }}
+    {% if kept_previous %}<br><span class="muted small">Your earlier AI kit is kept for this step; this template kit is shown because the new attempt failed.</span>{% endif %}
+  </p>
+  <h4 class="kit-title">{{ k.title }}</h4>
+  <p class="kit-project">{{ k.project }}</p>
+  <div class="kit-cols">
+    <div>
+      <h5>What carries over</h5>
+      <ul>{% for line in k.carries_over %}<li>{{ line }}</li>{% endfor %}</ul>
+    </div>
+    {% if k.watch_out %}
+    <div>
+      <h5>Watch out</h5>
+      <ul>{% for line in k.watch_out %}<li>{{ line }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+  </div>
+  <h5><label for="prompt-{{ step.skill_id }}">Prompt for your coding agent</label> <span class="muted small">paste it into Claude Code or any agent</span></h5>
+  <textarea id="prompt-{{ step.skill_id }}" class="kit-prompt" rows="9" readonly>{{ k.prompt }}</textarea>
+  <h5>Review checklist</h5>
+  <ul class="checklist">
+    {% for item in k.checklist %}<li><label><input type="checkbox"> {{ item }}</label></li>{% endfor %}
+  </ul>
+  <form method="post" action="{{ url }}" hx-post="{{ url }}" hx-target="#kit-{{ step.skill_id }}" hx-swap="innerHTML" hx-indicator="#kit-wait-{{ step.skill_id }}" hx-disabled-elt="find button" class="kit-actions">
+    <input type="hidden" name="again" value="true">
+    <button type="submit" class="btn-ghost">{{ "Write it again with AI" if result.source.value == "llm" else "Try the AI again" }}</button>
+    <span id="kit-wait-{{ step.skill_id }}" class="htmx-indicator muted small">Writing your kit…</span>
+    {% if standalone %}<a href="/profiles/{{ profile_id }}#path" class="btn-ghost">Back to the dashboard</a>{% endif %}
+  </form>
+</div>
+{%- endmacro %}
+
+{% macro kit_button(step, profile_id) -%}
+{% set url = "/profiles/%d/kits/%d"|format(profile_id, step.skill_id) %}
+<form method="post" action="{{ url }}" hx-post="{{ url }}" hx-target="#kit-{{ step.skill_id }}" hx-swap="innerHTML" hx-indicator="#kit-wait-{{ step.skill_id }}" hx-disabled-elt="find button" class="kit-start">
+  <button type="submit" class="btn-kit">✦ Build kit</button>
+  <span class="muted small">project, agent prompt and checklist</span>
+  <span id="kit-wait-{{ step.skill_id }}" class="htmx-indicator muted small">Writing your kit…</span>
+</form>
+{%- endmacro %}

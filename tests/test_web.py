@@ -154,3 +154,58 @@ def test_unknown_profile_is_a_404_page(client: TestClient) -> None:
     response = client.get("/profiles/999")
     assert response.status_code == 404
     assert "no profile with id 999" in response.text
+
+
+# ---------- agent feature through the web (no API key in tests) ----------
+
+
+def test_without_a_key_the_goal_reading_says_why_it_fell_back(
+    client: TestClient, page: str
+) -> None:
+    html = client.get(page).text
+    assert "AI off: no key, fallbacks only" in html
+    assert "AI unavailable (no API key)" in html
+    assert "Matched in your text" in html
+
+
+def test_a_build_kit_falls_back_and_is_shown_in_place(client: TestClient, page: str) -> None:
+    response = client.post(f"{page}/kits/{PYTHON}", headers=HX)
+    assert response.status_code == 200
+    assert "Fallback · template" in response.text
+    assert "Prompt for your coding agent" in response.text
+    assert "Python" in response.text
+    assert "Try the AI again" in response.text
+    assert f'id="kit-{PYTHON}"' not in response.text  # a fragment for the slot, not a page
+    assert "Build kit" in client.get(page).text  # stored: the step now shows it
+
+
+def test_a_build_kit_works_without_javascript(client: TestClient, page: str) -> None:
+    response = client.post(f"{page}/kits/{PYTHON}")
+    assert response.url.path == f"{page}/kits/{PYTHON}"
+    assert "Build kit: Python" in response.text
+
+
+def test_the_simulator_switches_modes_and_reports_them(client: TestClient, page: str) -> None:
+    response = client.post("/agent/simulate", data={"mode": "timeout"}, headers=HX)
+    assert "Simulate timeout is on" in response.text
+    assert 'id="agent"' in response.text
+    kit = client.post(f"{page}/kits/{PYTHON}", data={"again": "true"}, headers=HX).text
+    assert "timed out" in kit
+    assert "simulated" in kit
+    client.post("/agent/simulate", data={"mode": "off"}, headers=HX)
+    assert "AI off: no key" in client.get(page).text
+
+
+@pytest.mark.parametrize("back", ["//evil.example", "https://evil.example", "evil"])
+def test_the_simulator_never_redirects_off_site(client: TestClient, back: str) -> None:
+    response = client.post("/agent/simulate", data={"mode": "off", "back": back})
+    assert response.status_code == 422
+
+
+def test_the_plan_downloads_as_markdown(client: TestClient, page: str) -> None:
+    response = client.get(f"{page}/plan.md")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/markdown")
+    assert "attachment" in response.headers["content-disposition"]
+    assert response.text.startswith("# Skipwise plan: JS/PHP developer")
+    assert "### Prompt for your coding agent" in response.text

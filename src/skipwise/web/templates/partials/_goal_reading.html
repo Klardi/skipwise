@@ -1,9 +1,13 @@
 {% from "partials/_macros.html" import oob_attr %}
 <div id="goal-reading"{{ oob_attr(oob) }}>
   {% if view.reading %}
-  <p class="source source-{{ view.reading.source.value }}">
-    <span class="badge">{{ "Matched in your text" if view.reading.source.value == "matched" else "Example used" }}</span>
-    {{ view.reading.note }}
+  {% set r = view.reading %}
+  <p class="source source-{{ r.source.value }}">
+    <span class="badge">{{ {"llm": "AI read it", "matched": "Matched in your text", "preset": "Example used"}[r.source.value] }}</span>
+    {{ r.note }}
   </p>
+  {% if r.fallback_reason %}
+  <p class="source source-fallback"><span class="badge">Fallback</span> {{ r.fallback_reason }} The built-in matcher answered instead.</p>
+  {% endif %}
   {% endif %}
 </div>

@@ -13,7 +13,7 @@
               placeholder="Paste a job post, describe a project, or just write “move to Go”.">{{ p.goal.text if p.goal else "" }}</textarea>
     <div class="goal-actions">
       <button type="submit" class="btn">Analyse goal</button>
-      <span class="muted small">Skills are matched against the skill graph. No API key needed.</span>
+      <span class="muted small">{% if agent and agent.live and agent.mode.value == "off" %}{{ agent.model }} reads your goal; only skills in the skill graph are kept, and the built-in matcher steps in if it fails.{% else %}The built-in matcher reads your goal (AI is off): it finds skills by name in the skill graph.{% endif %}</span>
     </div>
   </form>
   <div class="presets">

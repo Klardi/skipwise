@@ -1,0 +1,19 @@
+{% from "partials/_macros.html" import oob_attr %}
+{# The AI status and the failure simulator. The simulator lets anyone watch every AI
+   result fall back to its deterministic version, with the reason shown. #}
+<div id="agent" class="agent{% if agent.mode.value != 'off' %} simulating{% elif not agent.live %} offline{% endif %}"{{ oob_attr(oob) }}>
+  <span class="agent-dot" aria-hidden="true"></span>
+  <span class="agent-label">
+    {% if agent.mode.value != "off" %}AI: {{ agent.mode.label|lower }}
+    {% elif agent.live %}AI live · {{ agent.model }}
+    {% else %}AI off: no key, fallbacks only{% endif %}
+  </span>
+  <form method="post" action="/agent/simulate" hx-post="/agent/simulate" hx-trigger="change" hx-swap="none" class="agent-form">
+    <input type="hidden" name="back" value="{{ request.url.path }}">
+    <label class="sr-only" for="failure-mode">Failure simulator</label>
+    <select id="failure-mode" name="mode" title="Failure simulator: make the next AI calls fail on purpose">
+      {% for m in agent.modes %}<option value="{{ m.value }}"{% if m == agent.mode %} selected{% endif %}>{{ m.label }}</option>{% endfor %}
+    </select>
+    <noscript><button type="submit" class="btn-ghost">Set</button></noscript>
+  </form>
+</div>

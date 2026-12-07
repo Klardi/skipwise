@@ -11,6 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from skipwise.agent.llm import AnthropicLlm, FailureMode, connect
 from skipwise.config import Settings, get_settings
 from skipwise.db.repository import ProfileNotFoundError, create_tables, make_engine
 from skipwise.domain.progress import StepNotFoundError
@@ -53,6 +54,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.engine = make_engine(settings.database_url)
         create_tables(app.state.engine)
         app.state.knowledge = load_knowledge(settings.skills_path)
+        app.state.settings = settings
+        app.state.llm = connect(
+            settings.anthropic_api_key,
+            enabled=settings.llm_enabled,
+            model=settings.llm_model,
+            timeout=settings.llm_timeout_seconds,
+            max_retries=settings.llm_max_retries,
+        )
+        app.state.failure_mode = FailureMode.OFF
+        logger.info(
+            "llm: %s (%s)",
+            app.state.llm.model,
+            "live" if isinstance(app.state.llm, AnthropicLlm) else "fallbacks only",
+        )
         logger.info("ready: %d skills loaded", len(app.state.knowledge.graph))
         yield
         app.state.engine.dispose()

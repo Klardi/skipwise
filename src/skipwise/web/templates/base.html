@@ -16,6 +16,7 @@
     <a href="/" class="brand"><span class="brand-mark">S</span>Skipwise</a>
     <span class="tagline">Paste a goal, see the bridge.</span>
     {% block topbar %}{% endblock %}
+    {% if agent %}{% include "partials/_agent.html" %}{% endif %}
   </header>
   <main class="page">
     {% block content %}{% endblock %}

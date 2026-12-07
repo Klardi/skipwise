@@ -1,1 +1,1 @@
-<div id="toast" class="toast show toast-error" role="status" aria-live="polite" hx-swap-oob="true">{{ message }}</div>
+<div id="toast" class="toast show toast-{{ tone|default('error') }}" role="status" aria-live="polite" hx-swap-oob="true">{{ message }}</div>

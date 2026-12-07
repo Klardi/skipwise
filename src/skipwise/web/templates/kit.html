@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% from "partials/_kit.html" import kit_panel %}
+{% block title %}{{ sk.step.name }} build kit · Skipwise{% endblock %}
+{% block content %}
+<section class="card kit-page" id="kit-{{ sk.step.skill_id }}">
+  <h2 class="card-title">Build kit: {{ sk.step.name }}</h2>
+  {{ kit_panel(sk.result, sk.step, sk.profile_id, sk.kept_previous, standalone=true) }}
+</section>
+{% endblock %}
