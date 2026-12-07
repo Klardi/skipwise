@@ -132,6 +132,18 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Commits:** filled in as I go
 - **Looking back:** _to fill in at the end_
 
+### D9. SQLite through SQLModel, several profiles, no login
+
+- **When:** day 1
+- **Area:** data
+- **Context:** profiles, goals, gap edits and progress must survive restarts, and the demo should compare a JS/PHP developer with a newcomer.
+- **Options considered:** SQLite through SQLModel with real tables; SQLite with one JSON document per profile; in memory only.
+- **Choice:** SQLite via SQLModel, URL from `SKIPWISE_DATABASE_URL`. Tables for profiles, profile skills, gap edits and plan steps (each step stored as a JSON snapshot). Several named profiles, no login. A repository module converts rows to domain models, so rows never leave it. Tests use in-memory SQLite.
+- **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: zero setup from a fresh clone, real tables with transactions, and SQLModel rows are Pydantic models. Trade-off: SQLite has a single writer, which is fine for a demo.
+- **Agent's role:** the agent recommended this option and wrote the tables, the repository and the round-trip tests. I agreed.
+- **Commits:** filled in as I go
+- **Looking back:** _to fill in at the end_
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

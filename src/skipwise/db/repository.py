@@ -1,0 +1,186 @@
+"""Load and save domain models. Rows never leave this module; callers commit the session."""
+
+from collections.abc import Mapping, Sequence
+
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import Engine
+from sqlalchemy.pool import StaticPool
+from sqlmodel import Session, SQLModel, col, create_engine, delete, select
+
+from skipwise.db.tables import GapEditRow, PlanStepRow, ProfileRow, ProfileSkillRow
+from skipwise.domain.gaps import GapAdjustments
+from skipwise.domain.goals import Goal, GoalKind, SkillRequirement
+from skipwise.domain.path import PathStep
+from skipwise.domain.profile import KnownSkill, SkillProfile
+from skipwise.domain.progress import PathChange, TrackedStep
+from skipwise.domain.skills import SkillId
+
+type ProfileId = int
+
+
+class ProfileNotFoundError(LookupError):
+    def __init__(self, profile_id: ProfileId) -> None:
+        super().__init__(f"no profile with id {profile_id}")
+        self.profile_id = profile_id
+
+
+class ProfileListItem(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    id: ProfileId
+    display_name: str
+    years_experience: int
+    goal_kind: GoalKind | None
+
+
+def make_engine(url: str) -> Engine:
+    """An engine for the URL; in-memory SQLite shares one connection so tables persist."""
+    if url.startswith("sqlite"):
+        in_memory = url in {"sqlite://", "sqlite:///:memory:"}
+        return create_engine(
+            url,
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool if in_memory else None,
+        )
+    return create_engine(url)
+
+
+def create_tables(engine: Engine) -> None:
+    SQLModel.metadata.create_all(engine)
+
+
+def _profile_row(session: Session, profile_id: ProfileId) -> ProfileRow:
+    row = session.get(ProfileRow, profile_id)
+    if row is None:
+        raise ProfileNotFoundError(profile_id)
+    return row
+
+
+def list_profiles(session: Session) -> list[ProfileListItem]:
+    rows = session.exec(select(ProfileRow).order_by(col(ProfileRow.created_at))).all()
+    return [
+        ProfileListItem(
+            id=row.id or 0,
+            display_name=row.display_name,
+            years_experience=row.years_experience,
+            goal_kind=GoalKind(row.goal_kind) if row.goal_kind else None,
+        )
+        for row in rows
+    ]
+
+
+def create_profile(session: Session, profile: SkillProfile) -> ProfileId:
+    row = ProfileRow(display_name=profile.display_name, years_experience=profile.years_experience)
+    session.add(row)
+    session.flush()  # assigns row.id
+    assert row.id is not None
+    save_profile(session, row.id, profile)
+    return row.id
+
+
+def get_profile(session: Session, profile_id: ProfileId) -> SkillProfile:
+    row = _profile_row(session, profile_id)
+    skills = session.exec(
+        select(ProfileSkillRow).where(ProfileSkillRow.profile_id == profile_id)
+    ).all()
+    return SkillProfile(
+        display_name=row.display_name,
+        years_experience=row.years_experience,
+        skills=tuple(KnownSkill(skill_id=s.skill_id, level=s.level) for s in skills),
+        goal=Goal(kind=GoalKind(row.goal_kind), text=row.goal_text) if row.goal_kind else None,
+    )
+
+
+def save_profile(session: Session, profile_id: ProfileId, profile: SkillProfile) -> None:
+    row = _profile_row(session, profile_id)
+    row.display_name = profile.display_name
+    row.years_experience = profile.years_experience
+    row.goal_kind = profile.goal.kind.value if profile.goal else None
+    row.goal_text = profile.goal.text if profile.goal else ""
+    session.add(row)
+    session.exec(delete(ProfileSkillRow).where(col(ProfileSkillRow.profile_id) == profile_id))
+    session.add_all(
+        ProfileSkillRow(profile_id=profile_id, skill_id=k.skill_id, level=k.level)
+        for k in profile.skills
+    )
+
+
+def get_adjustments(session: Session, profile_id: ProfileId) -> GapAdjustments:
+    rows = session.exec(select(GapEditRow).where(GapEditRow.profile_id == profile_id)).all()
+    return GapAdjustments(
+        added=tuple(
+            SkillRequirement(
+                skill_id=r.skill_id, target_level=r.target_level or 3, reason="Added by you."
+            )
+            for r in rows
+            if r.action == "add"
+        ),
+        removed=frozenset(r.skill_id for r in rows if r.action == "remove"),
+    )
+
+
+def save_adjustments(session: Session, profile_id: ProfileId, edits: GapAdjustments) -> None:
+    session.exec(delete(GapEditRow).where(col(GapEditRow.profile_id) == profile_id))
+    session.add_all(
+        GapEditRow(
+            profile_id=profile_id, skill_id=r.skill_id, action="add", target_level=r.target_level
+        )
+        for r in edits.added
+    )
+    session.add_all(
+        GapEditRow(profile_id=profile_id, skill_id=skill_id, action="remove")
+        for skill_id in edits.removed
+    )
+
+
+def get_steps(session: Session, profile_id: ProfileId) -> tuple[TrackedStep, ...]:
+    rows = _step_rows(session, profile_id)
+    return tuple(TrackedStep(step=PathStep.model_validate(r.step), done=r.done) for r in rows)
+
+
+def get_levels_before(session: Session, profile_id: ProfileId) -> dict[SkillId, int]:
+    """For done steps: the profile level the skill had before the step was ticked."""
+    return {
+        r.skill_id: r.level_before
+        for r in _step_rows(session, profile_id)
+        if r.level_before is not None
+    }
+
+
+def save_steps(
+    session: Session,
+    profile_id: ProfileId,
+    steps: Sequence[TrackedStep],
+    levels_before: Mapping[SkillId, int],
+) -> None:
+    session.exec(delete(PlanStepRow).where(col(PlanStepRow.profile_id) == profile_id))
+    session.add_all(
+        PlanStepRow(
+            profile_id=profile_id,
+            skill_id=t.step.skill_id,
+            position=position,
+            step=t.step.model_dump(mode="json"),
+            done=t.done,
+            level_before=levels_before.get(t.step.skill_id) if t.done else None,
+        )
+        for position, t in enumerate(steps)
+    )
+
+
+def get_last_change(session: Session, profile_id: ProfileId) -> PathChange | None:
+    data = _profile_row(session, profile_id).last_change
+    return PathChange.model_validate(data) if data else None
+
+
+def save_last_change(session: Session, profile_id: ProfileId, change: PathChange | None) -> None:
+    row = _profile_row(session, profile_id)
+    row.last_change = change.model_dump(mode="json") if change else None
+    session.add(row)
+
+
+def _step_rows(session: Session, profile_id: ProfileId) -> Sequence[PlanStepRow]:
+    return session.exec(
+        select(PlanStepRow)
+        .where(PlanStepRow.profile_id == profile_id)
+        .order_by(col(PlanStepRow.position))
+    ).all()

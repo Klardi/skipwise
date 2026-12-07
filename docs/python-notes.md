@@ -50,3 +50,12 @@ One line per idiom that differs from JS or PHP, added in the commit that first u
 - `graphlib.TopologicalSorter` is in the standard library: dependency ordering with no package, unlike npm's `toposort`.
 - Parameters after `*` are keyword-only (`estimate_hours(0, 3, has_transfer=True, ...)`), like PHP named arguments but enforced by the signature.
 - `round()` rounds halves to even (`round(2.5) == 2`), unlike JS `Math.round` and PHP `round`.
+
+## Storage and settings
+
+- `pydantic-settings` reads env vars into a typed class, replacing `process.env.X` / `getenv('X')` lookups scattered through the code.
+- `@lru_cache` on a zero-argument function is the idiomatic lazy singleton, instead of a static `$instance` property.
+- A SQLModel class with `table=True` is both a Pydantic model and a SQLAlchemy table, like an Eloquent model with typed, validated attributes.
+- `with Session(engine) as session:` is a context manager: the session is closed on exit even if an error is raised, like `try/finally` built into the object.
+- `yield` in a pytest fixture splits setup from teardown: code after `yield` runs when the test ends, like `afterEach`.
+- `session.flush()` sends pending SQL without committing, so an auto-increment id is known before the transaction ends.
