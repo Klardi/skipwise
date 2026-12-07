@@ -128,7 +128,7 @@ Entries are added with the `/decision` slash command (`.claude/skills/decision/S
 - **Choice:** a dashboard of partials (headline, skills, goal, comparison, gaps, path, what changed). Every HTMX post answers with the affected sections swapped out of band; plain posts still get a 303 redirect. Live skill search, level pills, gap cards in three groups, a path timeline, and errors as toasts. One accent colour, system fonts, small settle animations.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: smaller swaps feel instant and nothing jumps, and the redirects keep the app usable without JavaScript. Trade-off: more templates, and each action re-renders several sections on the server.
 - **Agent's role:** the agent built the dashboard and tested it in my browser. That test found three misleading "what changed" messages (first path, covered skills, ticks), which it fixed with tests. The goal form is only re-sent when the goal changes, so unsaved typing is never lost.
-- **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+- **Commits:** `16fafda` · **Looking back:** _to fill in at the end_
 
 ### D13. Readiness from hours left; no migrations, a fresh database instead
 - **When:** day 3 · **Area:** architecture, data
@@ -137,7 +137,7 @@ Entries are added with the `/decision` slash command (`.claude/skills/decision/S
 - **Choice:** readiness from hours, so known levels, transfer, experience and finished steps all move it. Savings are split into transfer and experience. Ready-by = today + hours left / hours per week (default 6). No migrations: startup refuses an outdated database with a message to delete it.
 - **Why:** for readiness I accepted the agent's recommendation and had no different view; its reasoning was that a skill count ignores partial levels and transfer. For the database I chose a fresh one, because we can create a fresh one this way. Trade-off: local data is lost on a schema change.
 - **Agent's role:** the agent recommended the readiness formula and added the startup check, so an old database fails with a clear message instead of an SQL error.
-- **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+- **Commits:** `7f56320`, `379c41e`, `16fafda` · **Looking back:** _to fill in at the end_
 
 ### D14. Compare the current goal with the closest fictional presets
 - **When:** day 3 · **Area:** architecture
@@ -146,7 +146,7 @@ Entries are added with the `/decision` slash command (`.claude/skills/decision/S
 - **Choice:** the current goal plus the three most-ready presets, ranked by readiness, each with a switch button. It is computed on every view and stored nowhere. With no goal yet, the presets alone act as suggestions.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: no new table or editing UI, and the presets already exist. Trade-off: you compare only against the shipped examples, not your own saved goals.
 - **Agent's role:** the agent recommended it and wrote the ranking. It made sure a preset in use is not listed twice.
-- **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+- **Commits:** `379c41e`, `16fafda` · **Looking back:** _to fill in at the end_
 
 ### D15. A build kit per step, and the whole plan as a Markdown export
 - **When:** day 3 · **Area:** agent setup
@@ -155,7 +155,7 @@ Entries are added with the `/decision` slash command (`.claude/skills/decision/S
 - **Choice:** a "Build kit" button on each step: a small project, what carries over and what doesn't, a ready-to-paste prompt for a coding agent, and a review checklist, written from the profile and its transfer. Kits are stored per step until the step changes. "Export plan" downloads every open step's kit as Markdown, with no LLM call.
 - **Why:** developers now learn a new stack by building with an AI coding agent, so the path should prepare them for that, not just list topics. They should leave with a personal plan they can start in their coding agent right away, and it must still work when the LLM is down. Trade-off: stored kits go stale when the profile changes, so a retargeted step needs a new kit.
 - **Agent's role:** I set the direction; the agent proposed per-step kits plus export, and I accepted. It made a failed rewrite keep the stored AI kit, and made the export use stored kits or templates only, so a download never waits on the network.
-- **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+- **Commits:** `8c263f0`, `81e1d8a` · **Looking back:** _to fill in at the end_
 
 ### D16. Fallback kits come from curated templates per skill category
 - **When:** day 3 · **Area:** agent setup
@@ -164,7 +164,7 @@ Entries are added with the `/decision` slash command (`.claude/skills/decision/S
 - **Choice:** `data/kit_templates.json`: a shared prompt and checklist, nine category templates, hand-written FastAPI and Python, filled from the profile (anchor skill, transfer, years, hours). The file is validated against the skill graph at startup.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: a fallback that names your own stack ("you know Laravel, compare routing and the ORM") is still personal, while a generic one reads like filler. Trade-off: about twenty templates to write and keep in step with the graph.
 - **Agent's role:** the agent wrote the templates and a test that builds a template kit for all 100 skills. That test found a crash in the fallback path (an empty name list), fixed in `join_names`.
-- **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+- **Commits:** `8c263f0` · **Looking back:** _to fill in at the end_
 
 ### D17. Claude Opus 5.5 through one validating boundary, with a failure simulator
 - **When:** day 3 · **Area:** agent setup
@@ -173,7 +173,7 @@ Entries are added with the `/decision` slash command (`.claude/skills/decision/S
 - **Choice:** Opus 5.5 at low effort, configurable. Every call goes through `llm.ask`: JSON schema output, a 20 s timeout, 1 retry, `stop_reason` checked before parsing, Pydantic validation, unknown skills dropped and reported. Each failure kind (no key, disabled, timeout, API error, refusal, invalid output) falls back with its reason, shown in a badge. A top-bar simulator makes the next calls fail in each of those ways.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: the best writing for prompts and checklists, with low effort keeping answers fast, and the deterministic fallbacks cover refusals, so the server-side fallback models aren't needed. Trade-off: the most expensive of the three per call.
 - **Agent's role:** the agent built and tested it without a key: the real SDK client runs against a mocked HTTP transport for each failure shape, and the simulator feeds bad output and refusals through the same validation the real client uses.
-- **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+- **Commits:** `8c263f0`, `81e1d8a` · **Looking back:** _to fill in at the end_
 
 ### D18. Infrastructure from the code review: CI, logging, staged-tree hook, hardening
 - **When:** day 3 · **Area:** tooling
@@ -182,7 +182,7 @@ Entries are added with the `/decision` slash command (`.claude/skills/decision/S
 - **Choice:** all four: GitHub Actions running `uv sync --locked` and `make check`; logging plus a catch-all error handler; a hook that stashes unstaged and untracked changes during the check; SQLite WAL and busy_timeout, an Origin check on POSTs, and config paths that don't depend on the working directory.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: each is small, CI proves the "make check is green" claim to judges, and the hook bug had already blocked a commit with an unrelated untracked file. Trade-off: the Origin check refuses POSTs from tools that send a foreign Origin.
 - **Agent's role:** the agent ran the review through a separate reviewer, confirmed each finding with a failing test or a reproduction before changing code, and proposed this batch.
-- **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+- **Commits:** `6dd4a91`, `3a20ac7` · **Looking back:** _to fill in at the end_
 
 ## Anything else
 
