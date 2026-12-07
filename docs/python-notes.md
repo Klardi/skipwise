@@ -20,3 +20,18 @@ One line per idiom that differs from JS or PHP, added in the commit that first u
 ## Git hooks
 
 - Hooks live in `.githooks/` and `make install` runs `git config core.hooksPath .githooks`, the dependency-free stand-in for husky (JS) or captainhook (PHP).
+
+## Language and libraries
+
+- Type hints (`def f(x: int) -> str`) are like TypeScript annotations: ignored at runtime, checked by mypy. Pydantic is the exception: it reads them at runtime to validate data.
+- `X | None` is the Python spelling of TypeScript's `X | null` and PHP's `?X`.
+- `type SkillId = int` (3.12+) is a type alias, like TypeScript's `type SkillId = number`.
+- `IntEnum` members are real ints (`SkillLevel.WORKING == 3`), like a PHP backed enum you can also compare with `<`.
+- `Annotated[int, Field(ge=1, le=5)]` attaches validation to a type, so every field using the alias gets the range check.
+- `ConfigDict(frozen=True)` makes a Pydantic model immutable and hashable, like a PHP `readonly class`.
+- `TypeAdapter(list[Skill]).validate_json(...)` validates a whole JSON array in one go, instead of `JSON.parse` plus manual checks.
+- Dunder methods (`__len__`, `__contains__`, `__iter__`) make `len(g)`, `x in g` and `for s in g` work, like PHP's `Countable`/`IteratorAggregate`.
+- `raise X from None` hides the original exception in the traceback; `from err` keeps it chained, like PHP's `$previous`.
+- `MappingProxyType` is a read-only view of a dict, like `Object.freeze` on a map.
+- pytest fixtures are injected by parameter name: a test that takes `graph` gets the `graph` fixture from `conftest.py`, no imports or `beforeEach`.
+- `@pytest.mark.parametrize` runs one test per input, like Jest's `test.each` or PHPUnit data providers.

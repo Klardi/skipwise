@@ -95,6 +95,18 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Commits:** filled in as I go
 - **Looking back:** _to fill in at the end_
 
+### D4. Domain as pure functions over frozen Pydantic models
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** the skill graph, profile, gap analysis, path and progress logic must be easy to test and must not depend on the interface, storage or LLM chosen later.
+- **Options considered:** frozen Pydantic models with pure functions; standard-library dataclasses with Pydantic only at the edges; SQLModel tables as the domain objects, with logic in methods. For experience: one overall years figure; years per skill; both.
+- **Choice:** frozen Pydantic models and pure functions in `domain/`, with no web, database or LLM imports. `skills.json` is validated once into a read-only `SkillGraph`. The profile has one overall `years_experience` that slightly shortens hour estimates.
+- **Why:** values that can't change are safer, and the logic is testable without a database. The level already shows depth, so one experience number is enough. Trade-off: copying instead of mutating, and Pydantic is heavier than dataclasses.
+- **Agent's role:** the agent laid out the options and wrote the code. It first drafted this entry with a reason I had not given; that write was blocked, and it asked me for my own reason, which is the one above.
+- **Commits:** filled in as I go
+- **Looking back:** _to fill in at the end_
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
