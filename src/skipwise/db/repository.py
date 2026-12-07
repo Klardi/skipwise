@@ -3,7 +3,8 @@
 from collections.abc import Mapping, Sequence
 
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import Engine, inspect
+from sqlalchemy import Engine, event, inspect, text
+from sqlalchemy.engine.interfaces import DBAPIConnection
 from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, col, create_engine, delete, select
 
@@ -34,15 +35,35 @@ class ProfileListItem(BaseModel):
 
 
 def make_engine(url: str) -> Engine:
-    """An engine for the URL; in-memory SQLite shares one connection so tables persist."""
-    if url.startswith("sqlite"):
-        in_memory = url in {"sqlite://", "sqlite:///:memory:"}
-        return create_engine(
-            url,
-            connect_args={"check_same_thread": False},
-            poolclass=StaticPool if in_memory else None,
-        )
-    return create_engine(url)
+    """An engine for the URL; in-memory SQLite shares one connection so tables persist.
+
+    File databases run in WAL mode with a busy timeout, so a read never blocks a write and
+    two requests writing at once wait for each other instead of failing as "locked".
+    """
+    if not url.startswith("sqlite"):
+        return create_engine(url)
+    in_memory = url in {"sqlite://", "sqlite:///:memory:"}
+    engine = create_engine(
+        url,
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool if in_memory else None,
+    )
+    if not in_memory:
+        event.listen(engine, "connect", _tune_sqlite)
+    return engine
+
+
+def _tune_sqlite(dbapi_connection: DBAPIConnection, _record: object) -> None:
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA journal_mode=WAL")
+    cursor.execute("PRAGMA busy_timeout=5000")
+    cursor.close()
+
+
+def ping(engine: Engine) -> None:
+    """Raise if the database can't answer a trivial query (used by the health check)."""
+    with engine.connect() as connection:
+        connection.execute(text("SELECT 1"))
 
 
 class OutdatedSchemaError(RuntimeError):

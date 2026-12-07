@@ -78,7 +78,9 @@ def _search(
 
 
 @router.get("/health")
-def health() -> dict[str, str]:
+def health(request: Request) -> dict[str, str]:
+    """Liveness and readiness in one: fails with a 500 when the database can't answer."""
+    repo.ping(request.app.state.engine)
     return {"status": "ok"}
 
 

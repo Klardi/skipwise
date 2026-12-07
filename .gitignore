@@ -25,3 +25,5 @@ htmlcov/
 .idea/
 .vscode/
 .DS_Store
+*.db-wal
+*.db-shm
