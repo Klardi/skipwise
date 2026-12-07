@@ -43,3 +43,5 @@ One line per idiom that differs from JS or PHP, added in the commit that first u
 - `@field_validator("skills")` plus `@classmethod` is a custom validation hook on one field, like a Laravel rule closure.
 - `model_copy(update={...})` returns a changed copy of a frozen model, like `{...obj, key: value}` in JS or PHP 8.4's `clone` with properties.
 - `typing.Self` annotates "returns an instance of this class", like PHP's `static` return type.
+- `defaultdict(set)` creates a missing key's value on first access, replacing `$map[$k] ??= []` / `map[k] ??= new Set()`.
+- Sorting by a tuple key (`key=lambda s: (-s.level, s.name)`) sorts by several fields at once, replacing a hand-written comparator.

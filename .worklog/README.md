@@ -119,6 +119,18 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Commits:** filled in as I go
 - **Looking back:** _to fill in at the end_
 
+### D6. Transfer comes from graph siblings plus curated cross-stack pairs
+
+- **When:** day 1
+- **Area:** data
+- **Context:** the gap analysis should show what transfers from skills the user already has. `skills.json` only links skills to a parent, so it cannot say that Laravel helps with FastAPI.
+- **Options considered:** graph siblings plus a small curated file of cross-stack pairs; graph siblings only; let the LLM decide at runtime.
+- **Choice:** a known skill transfers if it shares a parent with the gap (MySQL to PostgreSQL) or appears with it in `data/transfer_pairs.json` (PHP to Python, Laravel to FastAPI). It counts from Beginner level up, and a curated pair beats a sibling.
+- **Why:** PHP→Python and Laravel→FastAPI is the whole point of "beyond your stack", and the graph alone wouldn't know that. Trade-off: the pairs are hand-picked and incomplete, and some siblings are weak hints (Pandas under Python says little about FastAPI).
+- **Agent's role:** the agent proposed the options, wrote the pairs from the skill names in the graph, and made unknown names fail at load time so a typo cannot slip in silently.
+- **Commits:** filled in as I go
+- **Looking back:** _to fill in at the end_
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
