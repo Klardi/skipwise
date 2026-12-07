@@ -35,6 +35,7 @@ class PathChange(BaseModel):
     added: tuple[str, ...] = ()
     removed: tuple[str, ...] = ()
     retargeted: tuple[str, ...] = ()
+    re_estimated: tuple[str, ...] = ()  # same target, new hours (e.g. a new head start)
     kept_done: int = 0
     hours_before: int = 0
     hours_after: int = 0
@@ -44,7 +45,7 @@ class PathChange(BaseModel):
     @property
     def is_empty(self) -> bool:
         return (
-            not (self.added or self.removed or self.retargeted)
+            not (self.added or self.removed or self.retargeted or self.re_estimated)
             and self.next_before == self.next_after
             and self.hours_before == self.hours_after
         )
@@ -113,17 +114,25 @@ def replan(
     new_open_ids = {s.skill_id for s in new_open}
     done = [t for t in current if t.done and t.step.skill_id not in new_open_ids]
     merged = (*done, *track(new_open))
+    retargeted = tuple(
+        s.name
+        for s in new_open
+        if s.skill_id in done_target
+        or (s.skill_id in old_open and old_open[s.skill_id].target_level != s.target_level)
+    )
 
     change = PathChange(
         added=tuple(
             s.name for s in new_open if s.skill_id not in old_open and s.skill_id not in done_target
         ),
         removed=tuple(s.name for sid, s in old_open.items() if sid not in new_open_ids),
-        retargeted=tuple(
+        retargeted=retargeted,
+        re_estimated=tuple(
             s.name
             for s in new_open
-            if s.skill_id in done_target
-            or (s.skill_id in old_open and old_open[s.skill_id].target_level != s.target_level)
+            if s.skill_id in old_open
+            and s.name not in retargeted
+            and old_open[s.skill_id].est_hours != s.est_hours
         ),
         kept_done=len(done),
         hours_before=summarize(current).hours_left,

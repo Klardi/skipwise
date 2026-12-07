@@ -123,3 +123,12 @@ def test_replan_with_the_same_path_changes_nothing(path: tuple[PathStep, ...]) -
     current = mark(track(path), PYTHON, done=True)
     _, change = replan(current, path)
     assert change.is_empty
+
+
+def test_same_target_with_new_hours_is_re_estimated(path: tuple[PathStep, ...]) -> None:
+    current = mark(track(path), PYTHON, done=True)
+    shorter_fastapi = step(FASTAPI, "FastAPI", 12, requires=PYTHON)  # a new head start
+    _, change = replan(current, (path[0], shorter_fastapi, path[2]))
+    assert change.re_estimated == ("FastAPI",)
+    assert change.retargeted == ()
+    assert (change.hours_before, change.hours_after) == (50, 42)
