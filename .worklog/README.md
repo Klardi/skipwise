@@ -148,6 +148,33 @@ Entries are added with the `/decision` slash command (`.claude/skills/decision/S
 - **Agent's role:** the agent recommended it and wrote the ranking. It made sure a preset in use is not listed twice.
 - **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
 
+### D15. A build kit per step, and the whole plan as a Markdown export
+- **When:** day 3 · **Area:** agent setup
+- **Context:** capability 5 asks for an LLM that coaches each step. A coach that only talks doesn't match how developers learn a new stack today.
+- **Options considered:** a kit per step on request, stored, plus a plan export; kits for the whole path in one call whenever it changes; kits on screen only, no export.
+- **Choice:** a "Build kit" button on each step: a small project, what carries over and what doesn't, a ready-to-paste prompt for a coding agent, and a review checklist, written from the profile and its transfer. Kits are stored per step until the step changes. "Export plan" downloads every open step's kit as Markdown, with no LLM call.
+- **Why:** developers now learn a new stack by building with an AI coding agent, so the path should prepare them for that, not just list topics. They should leave with a personal plan they can start in their coding agent right away, and it must still work when the LLM is down. Trade-off: stored kits go stale when the profile changes, so a retargeted step needs a new kit.
+- **Agent's role:** I set the direction; the agent proposed per-step kits plus export, and I accepted. It made a failed rewrite keep the stored AI kit, and made the export use stored kits or templates only, so a download never waits on the network.
+- **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+
+### D16. Fallback kits come from curated templates per skill category
+- **When:** day 3 · **Area:** agent setup
+- **Context:** when the LLM fails, the user still needs a kit worth starting with.
+- **Options considered:** templates per skill category with hand-written ones for key skills; one generic template for every skill.
+- **Choice:** `data/kit_templates.json`: a shared prompt and checklist, nine category templates, hand-written FastAPI and Python, filled from the profile (anchor skill, transfer, years, hours). The file is validated against the skill graph at startup.
+- **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: a fallback that names your own stack ("you know Laravel, compare routing and the ORM") is still personal, while a generic one reads like filler. Trade-off: about twenty templates to write and keep in step with the graph.
+- **Agent's role:** the agent wrote the templates and a test that builds a template kit for all 100 skills. That test found a crash in the fallback path (an empty name list), fixed in `join_names`.
+- **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+
+### D17. Claude Opus 5.5 through one validating boundary, with a failure simulator
+- **When:** day 3 · **Area:** agent setup
+- **Context:** the judges score how well the agent feature handles LLM failure.
+- **Options considered:** Claude Opus 5.5, Sonnet 5.5 or Haiku 5.5; all through the official `anthropic` SDK.
+- **Choice:** Opus 5.5 at low effort, configurable. Every call goes through `llm.ask`: JSON schema output, a 20 s timeout, 1 retry, `stop_reason` checked before parsing, Pydantic validation, unknown skills dropped and reported. Each failure kind (no key, disabled, timeout, API error, refusal, invalid output) falls back with its reason, shown in a badge. A top-bar simulator makes the next calls fail in each of those ways.
+- **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: the best writing for prompts and checklists, with low effort keeping answers fast, and the deterministic fallbacks cover refusals, so the server-side fallback models aren't needed. Trade-off: the most expensive of the three per call.
+- **Agent's role:** the agent built and tested it without a key: the real SDK client runs against a mocked HTTP transport for each failure shape, and the simulator feeds bad output and refusals through the same validation the real client uses.
+- **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+
 ### D18. Infrastructure from the code review: CI, logging, staged-tree hook, hardening
 - **When:** day 3 · **Area:** tooling
 - **Context:** a separate review pass found no CI, no logging, a pre-commit hook that checked the working tree instead of the staged one, SQLite without WAL, and POST routes any other web page could submit to.

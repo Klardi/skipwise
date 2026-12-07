@@ -1,0 +1,122 @@
+{
+  "prompt": "I'm a developer with $years years of experience, strongest in $known. I'm learning $skill and want to reach $target level, $start. Help me build this project with you: $title. $project\n\nWork like this:\n1. First propose a plan and a file layout, then wait for my OK.\n2. Build in small steps. After each step, stop so I can run it and read the code.\n3. Explain every new $skill idiom by comparing it with how I would do it in $anchor.\n4. $focus\n5. Write tests as you go, but leave $hand_written for me to write by hand.\n6. Don't add libraries or services without asking me first.\n\nI have about $hours hours for this, and it is a step towards $needed_for.",
+  "checklist": [
+    "I can explain every file the agent wrote, line by line.",
+    "All tests pass, and I wrote $hand_written myself.",
+    "The code reads like idiomatic $skill, not $anchor in new syntax.",
+    "No secrets, keys or passwords are in the code, the commits or the logs."
+  ],
+  "categories": {
+    "language": {
+      "title": "A command-line expense splitter in $skill",
+      "project": "A small CLI that reads a CSV of shared expenses, works out who owes whom, and prints a summary. It touches the core of $skill: types, collections, errors, modules, the standard library and packaging.",
+      "focus": "Use the standard library first, and point out where $skill's idioms (naming, error handling, iteration) differ from $anchor.",
+      "hand_written": "the function that settles the debts",
+      "carries_over": ["Variables, functions, loops and modules: the concepts transfer from $anchor; only the syntax is new."],
+      "watch_out": ["Writing $anchor patterns in $skill syntax: ask the agent what the idiomatic version looks like.", "How $skill handles errors and missing values is likely different from $anchor."],
+      "checklist": ["I ran the tool on a messy CSV and it failed with a clear message, not a stack trace."]
+    },
+    "web_framework": {
+      "title": "A small booking API in $skill",
+      "project": "A service for booking meeting rooms: list rooms, create a booking, refuse overlapping bookings. It covers routing, request validation, persistence, errors and tests in $skill.",
+      "focus": "Map each piece to the $anchor equivalent as you build it: routes, controllers or handlers, validation, the ORM, middleware and configuration.",
+      "hand_written": "the overlap check for bookings",
+      "carries_over": ["Routing, validation, ORM models and middleware: you know them from $anchor; $skill names and wires them differently."],
+      "watch_out": ["Framework magic: ask the agent to show where each request goes, from route to response.", "Configuration and secrets: load them from the environment, never hard-code them."],
+      "checklist": ["A bad request gets a clear 4xx error, not a 500.", "I can trace one request from the route to the database and back."]
+    },
+    "frontend": {
+      "title": "A habit tracker UI in $skill",
+      "project": "A single page to add habits, tick them off per day and see a weekly streak. It covers components or templates, state, forms and accessibility in $skill.",
+      "focus": "Keep state in one place, and explain how $skill renders and updates the page compared with $anchor.",
+      "hand_written": "the streak calculation",
+      "carries_over": ["HTML, forms and events: the browser is the same; $skill changes how you organise and update the page."],
+      "watch_out": ["Copying state into many places: ask the agent where the single source of truth lives.", "Accessibility: labels, focus and keyboard use are easy to forget."],
+      "checklist": ["The page works with the keyboard only.", "Refreshing the page doesn't lose or duplicate data."]
+    },
+    "database": {
+      "title": "A library loans database in $skill",
+      "project": "A schema for books, members and loans, with queries for overdue loans, the most borrowed books and members with fines. It covers modelling, indexes, joins, transactions and migrations in $skill.",
+      "focus": "Show me the queries the agent writes, explain the query plan for the slowest one, and compare it with how I worked in $anchor.",
+      "hand_written": "the overdue-loans query",
+      "carries_over": ["Tables, keys and joins: relational thinking from $anchor carries over directly."],
+      "watch_out": ["Dialect differences: types, upserts, dates and case sensitivity vary between databases.", "Never build SQL by joining strings; use parameters."],
+      "checklist": ["Every query uses parameters, never string concatenation.", "I checked the plan of the slowest query and added an index if it helped."]
+    },
+    "api": {
+      "title": "A public API for a recipe box using $skill",
+      "project": "Endpoints to list, search, create and update recipes, with pagination, filtering, consistent errors and an authentication check on writes. It is a hands-on tour of $skill design.",
+      "focus": "Agree the resource design and error format with me before any code, and compare each choice with what I did in $anchor.",
+      "hand_written": "the pagination logic",
+      "carries_over": ["HTTP verbs, status codes and JSON: you have used them in $anchor; $skill adds conventions on top."],
+      "watch_out": ["Inconsistent errors and status codes: agree one format first.", "Authentication and rate limits are easy to postpone and painful to add later."],
+      "checklist": ["Every endpoint returns the agreed error format.", "Writes are refused without authentication."]
+    },
+    "devops": {
+      "title": "Ship a tiny service with $skill",
+      "project": "Take a small existing app (a hello-world API is fine) and use $skill to build, configure and run it the way a team would: reproducible setup, configuration from the environment, health checks and logs.",
+      "focus": "Explain each configuration line before adding it, and tell me what would break in production if it were wrong.",
+      "hand_written": "the health check",
+      "carries_over": ["Your experience running $anchor apps: environments, logs and deploys are the same problems with new tools."],
+      "watch_out": ["Copy-pasted configuration you don't understand: ask for every line to be explained.", "Secrets in files or images: use environment variables or a secret store."],
+      "checklist": ["I can rebuild everything from scratch with one command.", "No secret ends up in an image, a file or the repository."]
+    },
+    "testing": {
+      "title": "A test suite for a shopping cart with $skill",
+      "project": "Given a small shopping-cart module (the agent can write it first), cover it with tests in $skill: happy paths, edge cases like empty carts and discounts, and one end-to-end flow.",
+      "focus": "Write the tests before fixing any bug you find, and explain how $skill structures tests compared with what I used in $anchor.",
+      "hand_written": "the edge-case tests for discounts",
+      "carries_over": ["Arrange, act, assert: test design from $anchor carries over; $skill changes the tooling."],
+      "watch_out": ["Tests that only repeat the implementation: test behaviour, not lines.", "Flaky tests: avoid sleeps and shared state."],
+      "checklist": ["Each test fails when I break the code it covers.", "The suite runs in seconds and in any order."]
+    },
+    "data_ai": {
+      "title": "A support-ticket insights notebook with $skill",
+      "project": "Load a fictional CSV of support tickets, clean it, and answer three questions: busiest hours, slowest categories and repeat customers. Where $skill involves models or LLMs, add one small automated classifier and measure how often it is right.",
+      "focus": "Show the data at every step and explain each transformation, comparing it with how I would do it in $anchor or SQL.",
+      "hand_written": "the check that measures accuracy",
+      "carries_over": ["Querying, grouping and joining data: if you know SQL or $anchor, the thinking is the same."],
+      "watch_out": ["Results that look right but aren't: check row counts after every step.", "With LLMs: validate the output and plan for failures."],
+      "checklist": ["Row counts are checked after every cleaning step.", "Every number in the conclusion can be traced back to code."]
+    },
+    "general": {
+      "title": "A small real-world project using $skill",
+      "project": "Pick one task from your work or $needed_for and use $skill to do it end to end, small enough for $hours hours. Write down what you expect before you start, and compare it with what happened.",
+      "focus": "Explain the main concepts of $skill as we meet them, and compare them with what I know from $anchor.",
+      "hand_written": "one meaningful part of your choice",
+      "carries_over": ["Your general experience: breaking work down, reviewing and debugging carry over to $skill."],
+      "watch_out": ["Doing too much at once: keep each step small and check it."],
+      "checklist": ["I can explain what I built to a colleague in two minutes."]
+    }
+  },
+  "members": {
+    "language": ["Python", "JavaScript", "TypeScript", "PHP", "Java", "C#", ".NET", "Golang", "C++", "Dart", "Kotlin", "Bash"],
+    "web_framework": ["FastAPI", "Django", "Flask", "Node.js", "Laravel", "Spring Boot", ".NET Core", "WordPress"],
+    "frontend": ["React.js", "Vue.js", "React Native", "Flutter", "jQuery", "CSS", "HTML", "Vite"],
+    "database": ["SQL", "NoSQL", "Redis", "Firebase"],
+    "api": ["API", "GraphQL", "JWT", "Microservices", "Postman", "RabbitMQ"],
+    "devops": ["DevOps", "Docker", "AWS", "Linux", "Git", "GitHub Actions"],
+    "testing": ["QA", "Selenium", "Jest", "Cypress"],
+    "data_ai": ["Pandas", "NumPy", "Data Analytics", "Data Engineering", "Machine Learning", "AI", "Prompt Engineering", "RAG", "LangChain"]
+  },
+  "skills": {
+    "FastAPI": {
+      "title": "A room-booking API in FastAPI",
+      "project": "Rebuild something you would normally write in $anchor: a small booking API with rooms and bookings, Pydantic models for every request and response, SQLModel or SQLAlchemy for storage, dependency injection for the database session, and pytest with the TestClient.",
+      "focus": "For every file, show me the $anchor equivalent: routes vs path operations, form requests vs Pydantic models, service container vs Depends, Eloquent or an ORM vs SQLModel, middleware vs dependencies.",
+      "hand_written": "the dependency that refuses overlapping bookings",
+      "carries_over": ["Routes and controllers become path operations; request validation becomes Pydantic models on the function signature."],
+      "watch_out": ["Sync vs async: don't mix blocking database calls into async def routes without knowing why.", "FastAPI won't structure the app for you: agree folders for models, services and routes first."],
+      "checklist": ["Every request and response has a Pydantic model; no raw dicts cross the API.", "The OpenAPI page at /docs shows exactly the API we planned."]
+    },
+    "Python": {
+      "title": "A typed CLI expense splitter in Python",
+      "project": "A command-line tool that reads a CSV of shared expenses and prints who owes whom. It is set up like a real project: uv for packaging, type hints checked by mypy, dataclasses or Pydantic models, pytest, and ruff for style.",
+      "focus": "Use modern, typed Python (3.12+), and point out each idiom that differs from $anchor: comprehensions, context managers, truthiness, exceptions, and how imports and packages work.",
+      "hand_written": "the function that settles the debts",
+      "carries_over": ["Functions, classes and modules carry over from $anchor; type hints feel close to typed PHP or TypeScript."],
+      "watch_out": ["Mutable default arguments and truthiness of empty values behave differently from $anchor.", "Indentation is syntax: let the formatter handle style."],
+      "checklist": ["mypy --strict and ruff pass with no ignores.", "I used at least one comprehension and one context manager, and can explain both."]
+    }
+  }
+}

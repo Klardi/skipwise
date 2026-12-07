@@ -50,7 +50,7 @@ src/skipwise/
   db/       SQLModel tables and the repository (rows never leave it)
   services/ use cases: the only place where domain logic meets storage (and later, the LLM)
   web/      FastAPI routes, Jinja2 templates and partials, static CSS; HTMX from a CDN
-  agent/    (next) LLM client, prompts, output schemas, deterministic fallbacks
+  agent/    LLM boundary (llm.ask), goal reading, build kits, template fallbacks, failure simulator
 tests/      domain tests need no database or network
 ```
 

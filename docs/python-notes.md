@@ -78,3 +78,8 @@ One line per idiom that differs from JS or PHP, added in the commit that first u
 - `dict |= {...}` merges into a dict in place, like `Object.assign(ctx, {...})` or `$ctx = [...$ctx, ...]`.
 - `Path(__file__).resolve().parents[2]` is the folder two levels above this file, like PHP's `dirname(__DIR__, 2)`; anchoring paths to it makes them independent of the working directory.
 - `logging.getLogger(__name__)` gives each module its own named logger, configured once with `logging.config.dictConfig`; there is no global `console.log` or `error_log` to call.
+- `typing.Protocol` is structural typing, like a TypeScript interface: any class with matching methods fits, no `implements` needed. Subclassing it explicitly lets mypy check the class.
+- `def ask[M: BaseModel](..., output: type[M]) -> Answer[M]` is a generic function (Python 3.12 syntax), like `function ask<M extends BaseModel>(...)` in TypeScript.
+- `match mode: case FailureMode.TIMEOUT: ...` is structural pattern matching, closer to PHP 8's `match` than to `switch`: no fall-through.
+- `@typing.override` marks a method that overrides a parent's, like PHP 8.3's `#[\Override]`; mypy errors if the parent has no such method.
+- `string.Template("$skill").safe_substitute(values)` fills `$name` placeholders and leaves unknown ones alone, safer than `str.format` for text with braces.

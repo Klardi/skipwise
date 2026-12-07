@@ -10,6 +10,9 @@ from typing import NamedTuple
 from pydantic import BaseModel, ConfigDict
 from sqlmodel import Session
 
+from skipwise.agent.goals import read_goal_with_llm
+from skipwise.agent.llm import JsonLlm
+from skipwise.agent.schemas import KitResult
 from skipwise.db import repository as repo
 from skipwise.db.repository import ProfileId
 from skipwise.domain.gaps import GapAdjustments, GapAnalysis, analyze_gaps
@@ -67,6 +70,7 @@ class ProfileView(BaseModel):
     steps: tuple[TrackedStep, ...]
     unlocked: frozenset[SkillId]
     earlier: frozenset[SkillId]  # finished steps an earlier goal needed, not this one
+    kits: dict[SkillId, KitResult]  # stored build kits that still fit their step
     blockers: dict[SkillId, tuple[str, ...]]
     summary: ProgressSummary
     readiness: Readiness | None
@@ -79,7 +83,9 @@ def _analyze(
 ) -> tuple[GoalReading, GapAnalysis] | None:
     if profile.goal is None:
         return None
-    reading = read_goal(profile.goal, kb.graph, kb.catalog)
+    reading = repo.get_goal_reading(session, profile_id, profile.goal) or read_goal(
+        profile.goal, kb.graph, kb.catalog
+    )
     edits = repo.get_adjustments(session, profile_id)
     return reading, analyze_gaps(profile.levels, reading.requirements, edits, kb.graph, kb.pairs)
 
@@ -144,6 +150,14 @@ def _replan(
         )
     repo.save_steps(session, profile_id, merged, levels_before)
     repo.save_last_change(session, profile_id, change)
+
+
+def _fitting_kits(
+    kits: dict[SkillId, KitResult], steps: tuple[TrackedStep, ...]
+) -> dict[SkillId, KitResult]:
+    """Kits written for the step as it is now; a retargeted step needs a new kit."""
+    by_skill = {t.step.skill_id: t.step for t in steps}
+    return {sid: kit for sid, kit in kits.items() if sid in by_skill and kit.fits(by_skill[sid])}
 
 
 def _step_name(step: PathStep | None) -> str | None:
@@ -253,6 +267,7 @@ def get_view(
         steps=steps,
         unlocked=frozenset(t.step.skill_id for t in steps if is_unlocked(t.step, steps)),
         earlier=earlier,
+        kits=_fitting_kits(repo.get_kits(session, profile_id), steps),
         blockers=_blockers(steps),
         summary=summarize(relevant),
         readiness=readiness,
@@ -309,9 +324,25 @@ def remove_skill(session: Session, kb: Knowledge, profile_id: ProfileId, skill_i
     session.commit()
 
 
-def set_goal(session: Session, kb: Knowledge, profile_id: ProfileId, goal: Goal) -> None:
+def set_goal(
+    session: Session,
+    kb: Knowledge,
+    profile_id: ProfileId,
+    goal: Goal,
+    llm: JsonLlm | None = None,
+) -> None:
+    """Set the goal and read it: with the LLM when one is given (D17), else the matcher.
+
+    The LLM call happens before anything is written, so no write waits on the network.
+    """
     profile = repo.get_profile(session, profile_id)
+    reading = (
+        read_goal_with_llm(goal, kb.graph, kb.catalog, llm)
+        if llm is not None
+        else read_goal(goal, kb.graph, kb.catalog)
+    )
     repo.save_profile(session, profile_id, profile.model_copy(update={"goal": goal}))
+    repo.save_goal_reading(session, profile_id, goal, reading)
     _replan(session, kb, profile_id)
     session.commit()
 

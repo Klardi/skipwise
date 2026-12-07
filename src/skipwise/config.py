@@ -8,6 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]  # src/skipwise/config.py -> project
@@ -23,6 +24,13 @@ class Settings(BaseSettings):
     database_url: str = f"sqlite:///{PROJECT_ROOT / 'skipwise.db'}"
     skills_path: Path = PROJECT_ROOT / "skills.json"
     log_level: LogLevel = "INFO"
+
+    # The agent feature (D17). With no key the app runs fully on its deterministic fallbacks.
+    anthropic_api_key: SecretStr | None = Field(None, validation_alias="ANTHROPIC_API_KEY")
+    llm_enabled: bool = True
+    llm_model: str = "claude-opus-5-5"
+    llm_timeout_seconds: float = Field(default=20.0, gt=0, le=120)
+    llm_max_retries: int = Field(default=1, ge=0, le=3)
 
 
 @lru_cache

@@ -54,3 +54,25 @@ class PlanStepRow(SQLModel, table=True):
     step: dict[str, Any] = Field(sa_column=Column(JSON, nullable=False))
     done: bool = False
     level_before: int | None = None
+
+
+class GoalReadingRow(SQLModel, table=True):
+    """The stored reading of a profile's goal (for example the LLM's), and the goal it read."""
+
+    __tablename__ = "goal_reading"
+
+    profile_id: int = Field(foreign_key="profile.id", primary_key=True)
+    goal_kind: str
+    goal_text: str
+    reading: dict[str, Any] = Field(sa_column=Column(JSON, nullable=False))
+
+
+class BuildKitRow(SQLModel, table=True):
+    """The latest build kit for one step of a profile's path, with its provenance."""
+
+    __tablename__ = "build_kit"
+
+    profile_id: int = Field(foreign_key="profile.id", primary_key=True)
+    skill_id: int = Field(primary_key=True)
+    result: dict[str, Any] = Field(sa_column=Column(JSON, nullable=False))
+    created_at: datetime = Field(default_factory=_now)

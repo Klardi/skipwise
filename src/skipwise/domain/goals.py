@@ -69,6 +69,7 @@ class GoalPreset(BaseModel):
 
 
 class GoalSource(StrEnum):
+    LLM = "llm"  # an LLM read the goal; only skills in the graph are kept
     MATCHED = "matched"  # skill names found in the goal text
     PRESET = "preset"  # nothing matched, so the kind's default preset stands in
 
@@ -81,6 +82,7 @@ class GoalReading(BaseModel):
     requirements: tuple[SkillRequirement, ...]
     source: GoalSource
     note: str
+    fallback_reason: str | None = None  # why the LLM's reading was not used, if it was tried
 
 
 class UnknownCatalogSkillError(ValueError):

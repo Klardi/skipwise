@@ -8,9 +8,17 @@ from sqlalchemy.engine.interfaces import DBAPIConnection
 from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, col, create_engine, delete, select
 
-from skipwise.db.tables import GapEditRow, PlanStepRow, ProfileRow, ProfileSkillRow
+from skipwise.agent.schemas import KitResult
+from skipwise.db.tables import (
+    BuildKitRow,
+    GapEditRow,
+    GoalReadingRow,
+    PlanStepRow,
+    ProfileRow,
+    ProfileSkillRow,
+)
 from skipwise.domain.gaps import GapAdjustments
-from skipwise.domain.goals import Goal, GoalKind, SkillRequirement
+from skipwise.domain.goals import Goal, GoalKind, GoalReading, SkillRequirement
 from skipwise.domain.path import PathStep
 from skipwise.domain.profile import KnownSkill, SkillProfile
 from skipwise.domain.progress import PathChange, TrackedStep
@@ -221,3 +229,35 @@ def _step_rows(session: Session, profile_id: ProfileId) -> Sequence[PlanStepRow]
         .where(PlanStepRow.profile_id == profile_id)
         .order_by(col(PlanStepRow.position))
     ).all()
+
+
+def get_goal_reading(session: Session, profile_id: ProfileId, goal: Goal) -> GoalReading | None:
+    """The stored reading, but only if it was made for exactly this goal."""
+    row = session.get(GoalReadingRow, profile_id)
+    if row is None or (row.goal_kind, row.goal_text) != (goal.kind.value, goal.text):
+        return None
+    return GoalReading.model_validate(row.reading)
+
+
+def save_goal_reading(
+    session: Session, profile_id: ProfileId, goal: Goal, reading: GoalReading
+) -> None:
+    row = session.get(GoalReadingRow, profile_id) or GoalReadingRow(
+        profile_id=profile_id, goal_kind="", goal_text="", reading={}
+    )
+    row.goal_kind, row.goal_text = goal.kind.value, goal.text
+    row.reading = reading.model_dump(mode="json")
+    session.add(row)
+
+
+def get_kits(session: Session, profile_id: ProfileId) -> dict[SkillId, KitResult]:
+    rows = session.exec(select(BuildKitRow).where(BuildKitRow.profile_id == profile_id))
+    return {row.skill_id: KitResult.model_validate(row.result) for row in rows}
+
+
+def save_kit(session: Session, profile_id: ProfileId, skill_id: SkillId, kit: KitResult) -> None:
+    row = session.get(BuildKitRow, (profile_id, skill_id)) or BuildKitRow(
+        profile_id=profile_id, skill_id=skill_id, result={}
+    )
+    row.result = kit.model_dump(mode="json")
+    session.add(row)
