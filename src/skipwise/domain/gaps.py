@@ -115,7 +115,9 @@ class EffectiveRequirement(BaseModel):
 
 
 def join_names(names: Sequence[str]) -> str:
-    """'A', 'A and B', 'A, B and C'."""
+    """'', 'A', 'A and B', 'A, B and C'."""
+    if not names:
+        return ""
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
 
 

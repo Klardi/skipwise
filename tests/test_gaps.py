@@ -135,7 +135,8 @@ def test_gaps_are_grouped_by_head_start_then_level(graph: SkillGraph, pairs: Tra
 
 
 @pytest.mark.parametrize(
-    ("names", "joined"), [(["A"], "A"), (["A", "B"], "A and B"), (["A", "B", "C"], "A, B and C")]
+    ("names", "joined"),
+    [([], ""), (["A"], "A"), (["A", "B"], "A and B"), (["A", "B", "C"], "A, B and C")],
 )
 def test_join_names(names: list[str], joined: str) -> None:
     assert join_names(names) == joined

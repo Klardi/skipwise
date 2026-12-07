@@ -184,24 +184,22 @@ def test_http_barrage_never_returns_a_server_error(client: TestClient) -> None:
     for _ in range(300):
         skill = rng.choice([1, 4, 13, 57, 75, 430, 999999, -1])
         headers = hx if rng.random() < 0.7 else {}
-        request = rng.choice(
-            [
-                ("post", f"{page}/skills", {"skill_id": skill, "level": rng.randint(-1, 7)}),
-                ("post", f"{page}/skills/{skill}/delete", {}),
-                ("post", f"{page}/gaps", {"skill_id": skill, "level": rng.randint(0, 6)}),
-                ("post", f"{page}/gaps/{skill}/remove", {}),
-                ("post", f"{page}/steps/{skill}", {"done": rng.choice(["true", "false", "x"])}),
-                ("post", f"{page}/pace", {"hours_per_week": rng.randint(-5, 100)}),
-                (
-                    "post",
-                    f"{page}/goal",
-                    {"kind": rng.choice(["role", "stack", "nope"]), "text": "Go"},
-                ),
-                ("get", f"{page}/search", {"for": rng.choice(["skills", "gaps", "x"]), "q": "py"}),
-                ("get", page, {}),
-            ]
-        )
-        method, url, data = request
+        options: list[tuple[str, str, dict[str, str | int]]] = [
+            ("post", f"{page}/skills", {"skill_id": skill, "level": rng.randint(-1, 7)}),
+            ("post", f"{page}/skills/{skill}/delete", {}),
+            ("post", f"{page}/gaps", {"skill_id": skill, "level": rng.randint(0, 6)}),
+            ("post", f"{page}/gaps/{skill}/remove", {}),
+            ("post", f"{page}/steps/{skill}", {"done": rng.choice(["true", "false", "x"])}),
+            ("post", f"{page}/pace", {"hours_per_week": rng.randint(-5, 100)}),
+            (
+                "post",
+                f"{page}/goal",
+                {"kind": rng.choice(["role", "stack", "nope"]), "text": "Go"},
+            ),
+            ("get", f"{page}/search", {"for": rng.choice(["skills", "gaps", "x"]), "q": "py"}),
+            ("get", page, {}),
+        ]
+        method, url, data = rng.choice(options)
         if method == "get":
             response = client.get(url, params=data, headers=headers)
         else:
