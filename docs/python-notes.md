@@ -45,3 +45,5 @@ One line per idiom that differs from JS or PHP, added in the commit that first u
 - `typing.Self` annotates "returns an instance of this class", like PHP's `static` return type.
 - `defaultdict(set)` creates a missing key's value on first access, replacing `$map[$k] ??= []` / `map[k] ??= new Set()`.
 - Sorting by a tuple key (`key=lambda s: (-s.level, s.name)`) sorts by several fields at once, replacing a hand-written comparator.
+- Sets support operators: `removed | {id}` is union and `removed - {id}` is difference, with no `array_merge`/`array_diff` or spread-into-`new Set()`.
+- `for req, _ in pairs:` unpacks tuples in the loop header; `_` is the convention for "unused", like `[, b]` destructuring in JS.
