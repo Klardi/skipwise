@@ -24,7 +24,7 @@ from skipwise.domain.progress import (
     replan,
     summarize,
 )
-from skipwise.domain.skills import SkillId
+from skipwise.domain.skills import Skill, SkillId
 from skipwise.services.knowledge import Knowledge
 
 
@@ -37,6 +37,7 @@ class ProfileView(BaseModel):
     profile: SkillProfile
     reading: GoalReading | None
     analysis: GapAnalysis | None
+    removed: tuple[Skill, ...]
     steps: tuple[TrackedStep, ...]
     unlocked: frozenset[SkillId]
     summary: ProgressSummary
@@ -77,6 +78,12 @@ def get_view(session: Session, kb: Knowledge, profile_id: ProfileId) -> ProfileV
         profile=profile,
         reading=analyzed[0] if analyzed else None,
         analysis=analyzed[1] if analyzed else None,
+        removed=tuple(
+            sorted(
+                (kb.graph.get(s) for s in repo.get_adjustments(session, profile_id).removed),
+                key=lambda s: s.name,
+            )
+        ),
         steps=steps,
         unlocked=frozenset(t.step.skill_id for t in steps if is_unlocked(t.step, steps)),
         summary=summarize(steps),

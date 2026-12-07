@@ -61,3 +61,13 @@ One line per idiom that differs from JS or PHP, added in the commit that first u
 - `session.flush()` sends pending SQL without committing, so an auto-increment id is known before the transaction ends.
 - `@dataclass(frozen=True, slots=True)` is a light immutable record from the standard library, used here for a plain container (`Knowledge`) where Pydantic validation adds nothing.
 - `from skipwise.db import repository as repo` imports a module under a short name and calls `repo.get_profile(...)`, like a PHP `use ... as` alias for a namespace of functions.
+
+## Web
+
+- `create_app()` is an app factory: tests build a fresh app with their own settings, like Laravel's test application bootstrap.
+- `Annotated[Session, Depends(get_session)]` is FastAPI dependency injection by type, like Laravel's container resolving a controller argument.
+- A dependency that `yield`s (`get_session`) runs its cleanup after the response is sent, like middleware wrapped around one handler.
+- `@asynccontextmanager` turns a generator into startup/shutdown code (`lifespan`): everything before `yield` runs at startup, everything after at shutdown.
+- `def form_body[M: BaseModel](model: type[M])` is 3.12 generic syntax, like TypeScript's `function f<M extends BaseModel>(model: new () => M)`.
+- Plain `def` handlers run in a thread pool, so blocking database calls are fine; `async def` is only needed when awaiting something.
+- Jinja2 is close to Twig: `{% extends %}`, `{% block %}`, `{% macro %}` and `|filters` work the same way.

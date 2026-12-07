@@ -113,6 +113,7 @@ def test_gap_edits_replan_and_keep_done_work(session: Session, kb: Knowledge, ph
     planner.remove_gap(session, kb, php_dev, DJANGO)
     planner.add_gap(session, kb, php_dev, DOCKER, 2)
     view = planner.get_view(session, kb, php_dev)
+    assert [s.name for s in view.removed] == ["Django"]
     assert "Django" not in step_names(view)
     assert "Docker" in step_names(view)
     assert view.steps[0].step.name == "Python"

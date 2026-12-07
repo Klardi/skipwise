@@ -13,7 +13,7 @@ Every commit that carries out a decision ends with a trailer line `Decision: Dn`
 | | |
 |---|---|
 | Stack you built in | Python 3.12+ |
-| Interface (API, CLI, UI, other) | to be decided (logged as a decision when built) |
+| Interface (API, CLI, UI, other) | UI: server-rendered pages (FastAPI, Jinja2, HTMX), see D10 |
 | Coding agent(s) and model(s) | Claude Code with Claude Opus 5.5 (`claude-opus-5-5`) |
 | LLM used in the agent feature | Anthropic API (Claude), with a deterministic fallback when the call fails |
 | Extensions built, if any | None yet |
@@ -141,6 +141,18 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Choice:** SQLite via SQLModel, URL from `SKIPWISE_DATABASE_URL`. Tables for profiles, profile skills, gap edits and plan steps (each step stored as a JSON snapshot). Several named profiles, no login. A repository module converts rows to domain models, so rows never leave it. Tests use in-memory SQLite.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: zero setup from a fresh clone, real tables with transactions, and SQLModel rows are Pydantic models. Trade-off: SQLite has a single writer, which is fine for a demo.
 - **Agent's role:** the agent recommended this option and wrote the tables, the repository and the round-trip tests. I agreed.
+- **Commits:** filled in as I go
+- **Looking back:** _to fill in at the end_
+
+### D10. FastAPI with server-rendered Jinja2 pages and HTMX from a CDN
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** the demo must show capabilities 1 to 4 on screen, with no JavaScript build step and all logic in Python, where idiom is scored.
+- **Options considered:** FastAPI with Jinja2 pages and HTMX for partial updates; the same pages with plain forms and full reloads; a CLI.
+- **Choice:** FastAPI app factory, Jinja2 templates, hand-written CSS, and HTMX 2 pinned from a CDN with an integrity hash. Every POST answers with a 303 redirect, so the app works without JavaScript; HTMX follows it and swaps only the workspace. Form bodies are parsed with the standard library and validated by Pydantic, because FastAPI's `Form()` needs python-multipart, which is not on the approved dependency list.
+- **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: a UI demos far better than a terminal, HTMX gives in-place updates without Node tooling, and Pydantic validates every form. Trade-off: less polished interactivity than a single-page app.
+- **Agent's role:** the agent recommended this option and built the pages. It chose the redirect-and-swap pattern, avoided an unapproved dependency, and pinned HTMX with a hash it computed from the published file.
 - **Commits:** filled in as I go
 - **Looking back:** _to fill in at the end_
 

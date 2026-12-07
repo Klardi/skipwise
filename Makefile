@@ -1,4 +1,4 @@
-.PHONY: help install hooks test lint format typecheck check
+.PHONY: help install hooks run test lint format typecheck check
 
 help: ## List the targets
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -9,6 +9,9 @@ install: ## Install runtime and dev dependencies, enable the git hooks
 
 hooks: ## Point git at the versioned hooks in .githooks/
 	git config core.hooksPath .githooks
+
+run: ## Start the dev server on http://127.0.0.1:8000 (no API key needed)
+	uv run uvicorn skipwise.web.app:create_app --factory --reload
 
 test: ## Run the test suite
 	uv run pytest

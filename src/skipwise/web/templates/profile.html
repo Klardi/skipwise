@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}{{ view.profile.display_name }} · Skipwise{% endblock %}
+{% macro level_options(selected) -%}
+  {%- for lvl in range(1, 6) %}<option value="{{ lvl }}"{% if lvl == selected %} selected{% endif %}>{{ SkillLevel(lvl).label }}</option>{% endfor -%}
+{%- endmacro %}
+{% macro transfer_note(sources) -%}
+  {%- if sources %}<span class="bridge">bridge from {% for t in sources %}{{ t.name }} <small>({{ t.level.label }}, {{ t.via.value }})</small>{% if not loop.last %}, {% endif %}{% endfor %}</span>{% endif -%}
+{%- endmacro %}
+{% block content %}
+{% set p = view.profile %}
+<div hx-boost="true" hx-target="#workspace" hx-select="#workspace" hx-swap="outerHTML">
+<div id="workspace" class="workspace">
+
+  {# ---------- 1. Profile ---------- #}
+  <section class="card" id="profile">
+    <h2><span class="step-no">1</span> Skill profile</h2>
+    <form method="post" action="/profiles/{{ view.id }}/details" class="row">
+      <label>Name <input name="display_name" value="{{ p.display_name }}" required maxlength="80"></label>
+      <label>Years of experience <input name="years_experience" type="number" min="0" max="60" value="{{ p.years_experience }}" required></label>
+      <button type="submit">Save</button>
+    </form>
+
+    <table class="skills">
+      <thead><tr><th>Skill you know</th><th>Level</th><th></th></tr></thead>
+      <tbody>
+      {% for k in p.skills|sort(attribute="skill_id") %}
+        <tr>
+          <td>{{ graph.get(k.skill_id).name }}</td>
+          <td>
+            <form method="post" action="/profiles/{{ view.id }}/skills" hx-post="/profiles/{{ view.id }}/skills" hx-trigger="change">
+              <input type="hidden" name="skill_id" value="{{ k.skill_id }}">
+              <select name="level" aria-label="Level for {{ graph.get(k.skill_id).name }}">{{ level_options(k.level) }}</select>
+              <noscript><button type="submit">Set</button></noscript>
+            </form>
+          </td>
+          <td>
+            <form method="post" action="/profiles/{{ view.id }}/skills/{{ k.skill_id }}/delete">
+              <button type="submit" class="link" aria-label="Remove {{ graph.get(k.skill_id).name }}">remove</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="3" class="muted">No skills yet. Add what you already know.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <form method="post" action="/profiles/{{ view.id }}/skills" class="row">
+      <select name="skill_id" aria-label="Skill">
+        {% for s in all_skills %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+      </select>
+      <select name="level" aria-label="Level">{{ level_options(3) }}</select>
+      <button type="submit">Add skill</button>
+    </form>
+  </section>
+
+  {# ---------- Goal ---------- #}
+  <section class="card" id="goal">
+    <h2><span class="step-no">2</span> Goal</h2>
+    <form method="post" action="/profiles/{{ view.id }}/goal">
+      <fieldset class="kinds">
+        <legend>What kind of goal?</legend>
+        {% for kind in GoalKind %}
+        <label><input type="radio" name="kind" value="{{ kind.value }}"{% if (p.goal and p.goal.kind == kind) or (not p.goal and loop.first) %} checked{% endif %}> {{ kind.value|capitalize }}</label>
+        {% endfor %}
+      </fieldset>
+      <textarea name="text" rows="5" maxlength="20000" placeholder="Paste a job post, describe a project, or write e.g. &quot;move to Go&quot;.">{{ p.goal.text if p.goal else "" }}</textarea>
+      <button type="submit">Read my goal</button>
+    </form>
+    <details class="presets">
+      <summary>Or try a fictional example</summary>
+      <div class="preset-list">
+      {% for preset in presets %}
+        <form method="post" action="/profiles/{{ view.id }}/goal">
+          <input type="hidden" name="kind" value="{{ preset.kind.value }}">
+          <input type="hidden" name="text" value="{{ preset.text }}">
+          <button type="submit" class="chip"><small>{{ preset.kind.value }}</small> {{ preset.title }}</button>
+        </form>
+      {% endfor %}
+      </div>
+    </details>
+    {% if view.reading %}
+    <p class="source source-{{ view.reading.source.value }}">
+      <span class="badge">{{ "read from your text" if view.reading.source.value == "matched" else "example used" }}</span>
+      {{ view.reading.note }}
+    </p>
+    {% endif %}
+  </section>
+
+  {% if view.analysis %}
+  {# ---------- Gaps ---------- #}
+  <section class="card" id="gaps">
+    <h2><span class="step-no">3</span> Gap analysis</h2>
+    {% if view.analysis.met %}
+    <p class="met">Already there:
+      {% for m in view.analysis.met %}<span class="chip ok">{{ m.name }} <small>{{ m.current_level.label }}</small></span>{% endfor %}
+    </p>
+    {% endif %}
+    <ul class="gaps">
+    {% for g in view.analysis.gaps %}
+      <li class="gap {{ g.status.value }}">
+        <div>
+          <strong>{{ g.name }}</strong>
+          <span class="levels">{{ g.current_level.label }} → {{ SkillLevel(g.target_level).label }}</span>
+          <span class="tag">{{ g.origin.value }}</span>
+          <div class="why">{{ g.reason }} {{ transfer_note(g.transfer) }}</div>
+        </div>
+        <form method="post" action="/profiles/{{ view.id }}/gaps/{{ g.skill_id }}/remove">
+          <button type="submit" class="link" aria-label="Remove {{ g.name }} from gaps">remove</button>
+        </form>
+      </li>
+    {% else %}
+      <li class="muted">No gaps: you already have every skill this goal needs.</li>
+    {% endfor %}
+    </ul>
+    {% if view.removed %}
+    <p class="removed">Removed by you:
+      {% for s in view.removed %}
+      <form method="post" action="/profiles/{{ view.id }}/gaps" class="inline">
+        <input type="hidden" name="skill_id" value="{{ s.id }}"><input type="hidden" name="level" value="3">
+        <button type="submit" class="chip">↺ {{ s.name }}</button>
+      </form>
+      {% endfor %}
+    </p>
+    {% endif %}
+    <form method="post" action="/profiles/{{ view.id }}/gaps" class="row">
+      <select name="skill_id" aria-label="Skill to add">
+        {% for s in all_skills %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+      </select>
+      <select name="level" aria-label="Target level">{{ level_options(3) }}</select>
+      <button type="submit">Add to gaps</button>
+    </form>
+  </section>
+
+  {# ---------- Path + progress ---------- #}
+  <section class="card" id="path">
+    <h2><span class="step-no">4</span> Learning path</h2>
+    {% set s = view.summary %}
+    <div class="progress" role="progressbar" aria-valuenow="{{ s.percent }}" aria-valuemin="0" aria-valuemax="100">
+      <div class="bar" style="width: {{ s.percent }}%"></div>
+    </div>
+    <p class="summary">
+      {{ s.done_steps }} of {{ s.total_steps }} steps · {{ s.hours_done }} h done · <strong>{{ s.hours_left }} h left</strong>
+      {% if s.next_step %} · Next: <strong>{{ s.next_step.name }}</strong>{% elif s.total_steps %} · All done!{% endif %}
+    </p>
+    <ol class="steps">
+    {% for t in view.steps %}
+      {% set st = t.step %}
+      {% set locked = not t.done and st.skill_id not in view.unlocked %}
+      <li class="step{% if t.done %} done{% endif %}{% if locked %} locked{% endif %}{% if s.next_step and s.next_step.skill_id == st.skill_id %} next{% endif %}">
+        <form method="post" action="/profiles/{{ view.id }}/steps/{{ st.skill_id }}" hx-post="/profiles/{{ view.id }}/steps/{{ st.skill_id }}" hx-trigger="change">
+          <input type="hidden" name="done" value="{{ 'false' if t.done else 'true' }}">
+          <input type="checkbox" id="step-{{ st.skill_id }}"{% if t.done %} checked{% endif %}>
+          <label for="step-{{ st.skill_id }}"><strong>{{ st.name }}</strong></label>
+          <noscript><button type="submit">{{ "Undo" if t.done else "Done" }}</button></noscript>
+        </form>
+        <span class="levels">{{ st.from_level.label }} → {{ SkillLevel(st.target_level).label }}</span>
+        <span class="hours">{{ st.est_hours }} h{% if st.hours_saved %} <s>{{ st.base_hours }} h</s>{% endif %}</span>
+        {% if locked %}<span class="tag">locked</span>{% endif %}
+        <div class="why">{{ transfer_note(st.transfer) }}</div>
+      </li>
+    {% else %}
+      <li class="muted">Nothing to learn for this goal.</li>
+    {% endfor %}
+    </ol>
+  </section>
+
+  {# ---------- What changed ---------- #}
+  {% set c = view.last_change %}
+  {% if c %}
+  <section class="card changes" id="changes">
+    <h2>What changed</h2>
+    {% if c.is_empty %}
+      <p class="muted">The path did not change.</p>
+    {% else %}
+    <ul>
+      {% if c.added %}<li>Added: {{ c.added|join(", ") }}</li>{% endif %}
+      {% if c.removed %}<li>Removed: {{ c.removed|join(", ") }}</li>{% endif %}
+      {% if c.retargeted %}<li>New target level: {{ c.retargeted|join(", ") }}</li>{% endif %}
+      {% if c.re_estimated %}<li>New estimate: {{ c.re_estimated|join(", ") }}</li>{% endif %}
+      {% if c.kept_done %}<li>Kept {{ c.kept_done }} finished step{{ "s" if c.kept_done != 1 }}</li>{% endif %}
+      <li>Hours left: {{ c.hours_before }} h → <strong>{{ c.hours_after }} h</strong></li>
+      {% if c.next_before != c.next_after %}<li>Next step: {{ c.next_before or "none" }} → <strong>{{ c.next_after or "none" }}</strong></li>{% endif %}
+    </ul>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% endif %}
+
+</div>
+</div>
+{% endblock %}

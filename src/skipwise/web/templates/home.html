@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>Profiles</h1>
+  {% if profiles %}
+  <ul class="profile-list">
+    {% for p in profiles %}
+    <li>
+      <a href="/profiles/{{ p.id }}">{{ p.display_name }}</a>
+      <span class="muted">{{ p.years_experience }} years{% if p.goal_kind %} · {{ p.goal_kind.value }} goal{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No profiles yet. Create one to start.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>New profile</h2>
+  <form method="post" action="/profiles" class="row">
+    <label>Name <input name="display_name" required maxlength="80" placeholder="e.g. JS/PHP developer"></label>
+    <label>Years of experience <input name="years_experience" type="number" min="0" max="60" value="0" required></label>
+    <button type="submit">Create</button>
+  </form>
+</section>
+{% endblock %}
