@@ -68,6 +68,6 @@ One line per idiom that differs from JS or PHP, added in the commit that first u
 - `Annotated[Session, Depends(get_session)]` is FastAPI dependency injection by type, like Laravel's container resolving a controller argument.
 - A dependency that `yield`s (`get_session`) runs its cleanup after the response is sent, like middleware wrapped around one handler.
 - `@asynccontextmanager` turns a generator into startup/shutdown code (`lifespan`): everything before `yield` runs at startup, everything after at shutdown.
-- `def form_body[M: BaseModel](model: type[M])` is 3.12 generic syntax, like TypeScript's `function f<M extends BaseModel>(model: new () => M)`.
+- `Annotated[DetailsForm, Form()]` reads a whole HTML form into a Pydantic model, like a Laravel FormRequest.
 - Plain `def` handlers run in a thread pool, so blocking database calls are fine; `async def` is only needed when awaiting something.
 - Jinja2 is close to Twig: `{% extends %}`, `{% block %}`, `{% macro %}` and `|filters` work the same way.

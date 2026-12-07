@@ -83,8 +83,8 @@ def test_invalid_forms_are_rejected(client: TestClient, path: str, data: dict[st
     assert client.post(path, data=data).status_code == 422
 
 
-def test_json_bodies_are_refused(client: TestClient) -> None:
-    assert client.post("/profiles", json={"display_name": "X"}).status_code == 415
+def test_json_bodies_are_not_forms(client: TestClient) -> None:
+    assert client.post("/profiles", json={"display_name": "X"}).status_code == 422
 
 
 def test_unknown_profile_is_a_404_page(client: TestClient) -> None:

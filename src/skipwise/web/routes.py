@@ -7,7 +7,7 @@ HTMX follows the redirect and swaps only the workspace.
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
@@ -16,7 +16,7 @@ from skipwise.domain.goals import Goal, GoalKind
 from skipwise.domain.levels import SkillLevel
 from skipwise.domain.profile import SkillProfile
 from skipwise.services import planner
-from skipwise.web.deps import KnowledgeDep, SessionDep, form_body
+from skipwise.web.deps import KnowledgeDep, SessionDep
 from skipwise.web.forms import DetailsForm, GoalForm, SkillLevelForm, StepForm
 
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
@@ -47,7 +47,7 @@ def home(request: Request, session: SessionDep) -> HTMLResponse:
 def create_profile(
     session: SessionDep,
     kb: KnowledgeDep,
-    form: Annotated[DetailsForm, Depends(form_body(DetailsForm))],
+    form: Annotated[DetailsForm, Form()],
 ) -> RedirectResponse:
     profile = SkillProfile(display_name=form.display_name, years_experience=form.years_experience)
     return _to_profile(planner.create_profile(session, profile, kb))
@@ -74,7 +74,7 @@ def update_details(
     profile_id: int,
     session: SessionDep,
     kb: KnowledgeDep,
-    form: Annotated[DetailsForm, Depends(form_body(DetailsForm))],
+    form: Annotated[DetailsForm, Form()],
 ) -> RedirectResponse:
     planner.update_details(
         session, kb, profile_id, display_name=form.display_name, years=form.years_experience
@@ -87,7 +87,7 @@ def set_skill(
     profile_id: int,
     session: SessionDep,
     kb: KnowledgeDep,
-    form: Annotated[SkillLevelForm, Depends(form_body(SkillLevelForm))],
+    form: Annotated[SkillLevelForm, Form()],
 ) -> RedirectResponse:
     planner.set_skill(session, kb, profile_id, form.skill_id, form.level)
     return _to_profile(profile_id, "profile")
@@ -106,7 +106,7 @@ def set_goal(
     profile_id: int,
     session: SessionDep,
     kb: KnowledgeDep,
-    form: Annotated[GoalForm, Depends(form_body(GoalForm))],
+    form: Annotated[GoalForm, Form()],
 ) -> RedirectResponse:
     planner.set_goal(session, kb, profile_id, Goal(kind=form.kind, text=form.text))
     return _to_profile(profile_id, "goal")
@@ -117,7 +117,7 @@ def add_gap(
     profile_id: int,
     session: SessionDep,
     kb: KnowledgeDep,
-    form: Annotated[SkillLevelForm, Depends(form_body(SkillLevelForm))],
+    form: Annotated[SkillLevelForm, Form()],
 ) -> RedirectResponse:
     planner.add_gap(session, kb, profile_id, form.skill_id, form.level)
     return _to_profile(profile_id, "gaps")
@@ -137,7 +137,7 @@ def mark_step(
     skill_id: int,
     session: SessionDep,
     kb: KnowledgeDep,
-    form: Annotated[StepForm, Depends(form_body(StepForm))],
+    form: Annotated[StepForm, Form()],
 ) -> RedirectResponse:
     planner.mark_step(session, kb, profile_id, skill_id, done=form.done)
     return _to_profile(profile_id, "path")

@@ -150,9 +150,9 @@ Entries are added with the `/decision` slash command, which copies this template
 - **Area:** interface
 - **Context:** the demo must show capabilities 1 to 4 on screen, with no JavaScript build step and all logic in Python, where idiom is scored.
 - **Options considered:** FastAPI with Jinja2 pages and HTMX for partial updates; the same pages with plain forms and full reloads; a CLI.
-- **Choice:** FastAPI app factory, Jinja2 templates, hand-written CSS, and HTMX 2 pinned from a CDN with an integrity hash. Every POST answers with a 303 redirect, so the app works without JavaScript; HTMX follows it and swaps only the workspace. Form bodies are parsed with the standard library and validated by Pydantic, because FastAPI's `Form()` needs python-multipart, which is not on the approved dependency list.
+- **Choice:** FastAPI app factory, Jinja2 templates, hand-written CSS, and HTMX 2 pinned from a CDN with an integrity hash. Every POST answers with a 303 redirect, so the app works without JavaScript; HTMX follows it and swaps only the workspace. Forms are Pydantic models read with FastAPI's `Form()`. At first a standard-library parser stood in, because `Form()` needs python-multipart, which was not on the approved list; I approved it on day 3 and the parser was removed.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: a UI demos far better than a terminal, HTMX gives in-place updates without Node tooling, and Pydantic validates every form. Trade-off: less polished interactivity than a single-page app.
-- **Agent's role:** the agent recommended this option and built the pages. It chose the redirect-and-swap pattern, avoided an unapproved dependency, and pinned HTMX with a hash it computed from the published file.
+- **Agent's role:** the agent recommended this option and built the pages. It chose the redirect-and-swap pattern, worked around python-multipart until I approved it, and pinned HTMX with a hash it computed from the published file.
 - **Commits:** filled in as I go
 - **Looking back:** _to fill in at the end_
 
