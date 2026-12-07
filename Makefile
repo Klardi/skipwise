@@ -3,8 +3,8 @@
 help: ## List the targets
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
 
-install: ## Install runtime and dev dependencies, enable the git hooks
-	uv sync
+install: ## Install the locked runtime and dev dependencies, enable the git hooks
+	uv sync --locked
 	git config core.hooksPath .githooks
 
 hooks: ## Point git at the versioned hooks in .githooks/

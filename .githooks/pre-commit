@@ -18,8 +18,20 @@ if [ -n "$hits" ]; then
   exit 1
 fi
 
-# 3. Same definition of green as the Makefile.
-echo "pre-commit: running make check"
+# 3. Same definition of green as the Makefile, run on exactly what is staged:
+#    unstaged edits and untracked files are stashed for the check, then restored.
+stashed=0
+if [ -n "$(git status --porcelain --untracked-files=normal | grep -v '^[MADRC] ')" ]; then
+  git stash push --quiet --keep-index --include-untracked -m "pre-commit: unstaged" && stashed=1
+fi
+restore() {
+  if [ "$stashed" = 1 ]; then
+    git stash pop --quiet || echo "pre-commit: could not restore unstaged changes; run git stash pop." >&2
+  fi
+}
+trap restore EXIT
+
+echo "pre-commit: running make check on the staged tree"
 if ! make check; then
   echo "pre-commit: make check failed, commit blocked." >&2
   exit 1

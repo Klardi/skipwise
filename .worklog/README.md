@@ -23,172 +23,139 @@ Every commit that carries out a decision ends with a trailer line `Decision: Dn`
 Entries are added with the `/decision` slash command (`.claude/skills/decision/SKILL.md` holds the entry template).
 
 ### D1. Build in Python, not PHP
-
-- **When:** day 1
-- **Area:** architecture
+- **When:** day 1 · **Area:** architecture
 - **Context:** my home stacks are JavaScript and PHP. Python and PHP are both in my Close tier, so I had to pick one.
 - **Options considered:** PHP (home stack, near-zero learning cost); Python (close tier, new to me).
 - **Choice:** Python 3.12+ (developed on 3.13), managed with uv.
 - **Why:** PHP would not take me beyond my stack. Python's typed ecosystem (Pydantic, FastAPI, mypy) maps well to how I already write typed PHP and TypeScript, and the Anthropic SDK is first class in Python. Trade-off: I lose fluency and learn idioms as I go, tracked in `docs/python-notes.md`.
 - **Agent's role:** I chose the stack. The agent scaffolded the uv package and removed the personal author metadata `uv init` adds by default.
-- **Commits:** `f759a05`
-- **Looking back:** _to fill in at the end_
+- **Commits:** `f759a05` · **Looking back:** _to fill in at the end_
 
 ### D2. Tooling: uv, ruff, strict mypy, pytest and git hooks
-
-- **When:** day 1
-- **Area:** tooling
+- **When:** day 1 · **Area:** tooling
 - **Context:** judges score how idiomatic the Python is and I am new to Python, so the tools have to catch what I would miss. The coding agent also needs fast, automatic feedback.
 - **Options considered:** pip + venv with black, flake8 and isort as separate tools; the same uv + ruff setup with mypy at its default level; uv with ruff (lint + format) and mypy `--strict`.
 - **Choice:** uv for env and lockfile, ruff for lint and format, mypy `--strict`, pytest, and one `make check` that runs all three. A versioned pre-commit hook runs it and scans staged changes for secrets; a commit-msg hook warns (never blocks) when the `Decision: Dn` trailer is missing.
 - **Why:** strict typing is the closest match to how I write TypeScript, and uv and ruff are fast enough to run on every edit and commit. One `make check` gives me, the agent and the git hook the same definition of "green". The trailer hook only warns: not every commit carries out a decision, and since amending is banned a block would only cost a retry. Trade-off: strict mypy needs extra annotations and sometimes fights library typing.
 - **Agent's role:** I chose the toolchain and the warn-only trailer hook. The agent wrote the config and the Makefile, and kept pytest-asyncio and the pydantic mypy plugin out until code needs them.
-- **Commits:** `eb96424`, `af411ea`
-- **Looking back:** _to fill in at the end_
+- **Commits:** `eb96424`, `af411ea` · **Looking back:** _to fill in at the end_
 
 ### D3. Agent setup: one AGENTS.md, Claude Code hooks and a /decision skill
-
-- **When:** day 1
-- **Area:** agent setup
+- **When:** day 1 · **Area:** agent setup
 - **Context:** the coding agent writes most of the code, so its rules and feedback loop decide the quality. Judges also review the agent files.
 - **Options considered:** everything in CLAUDE.md with no hooks or skills; a shared AGENTS.md with formatting left to the pre-commit hook; AGENTS.md plus a PostToolUse ruff hook and a `/decision` skill.
 - **Choice:** AGENTS.md is the single rules file (CLAUDE.md only imports it), a PostToolUse hook runs ruff on every edited `.py` file, and `/decision` drafts the next log entry but never commits.
 - **Why:** AGENTS.md plus hooks and `/decision` is the best choice for our setup. We can use this setup to plan and then make the right decisions. One rules file is good enough. The skill drafts only, so each entry lands in the same commit as the code that carries it out. Trade-off: a little more config to maintain.
 - **Agent's role:** the agent proposed the options and wrote the files. I picked the setup and kept the skill draft-only.
-- **Commits:** `15e85cc`, `69d8847`, `5f7eaf4`
-- **Looking back:** _to fill in at the end_
+- **Commits:** `15e85cc`, `69d8847`, `5f7eaf4` · **Looking back:** _to fill in at the end_
 
 ### D4. Domain as pure functions over frozen Pydantic models
-
-- **When:** day 1
-- **Area:** architecture
+- **When:** day 1 · **Area:** architecture
 - **Context:** the skill graph, profile, gap analysis, path and progress logic must be easy to test and must not depend on the interface, storage or LLM chosen later.
 - **Options considered:** frozen Pydantic models with pure functions; standard-library dataclasses with Pydantic only at the edges; SQLModel tables as the domain objects, with logic in methods. For experience: one overall years figure; years per skill; both.
 - **Choice:** frozen Pydantic models and pure functions in `domain/`, with no web, database or LLM imports. `skills.json` is validated once into a read-only `SkillGraph`. The profile has one overall `years_experience` that slightly shortens hour estimates.
 - **Why:** values that can't change are safer, and the logic is testable without a database. The level already shows depth, so one experience number is enough. Trade-off: copying instead of mutating, and Pydantic is heavier than dataclasses.
 - **Agent's role:** the agent laid out the options and wrote the code. It first drafted this entry with a reason I had not given; that write was blocked, and it asked me for my own reason, which is the one above.
-- **Commits:** `66911a5`, `8d4c5db`
-- **Looking back:** _to fill in at the end_
+- **Commits:** `66911a5`, `8d4c5db` · **Looking back:** _to fill in at the end_
 
 ### D5. Goals are free text plus a kind, read by a deterministic matcher
-
-- **When:** day 1
-- **Area:** data
+- **When:** day 1 · **Area:** data
 - **Context:** the brief says a goal is a role, a project or a new stack. The pitch is "paste a goal, see the bridge", and that must work with no API key.
 - **Options considered:** free text plus a kind, read by a deterministic name matcher with fictional presets as the fallback (LLM extraction layered on top later); curated presets only; LLM extraction only.
 - **Choice:** a goal is free text plus a kind (role, project, stack). The matcher finds skill names and a few aliases ("Go", "Postgres") as whole words, longer names first. The target level depends on the kind. If nothing matches, the kind's default fictional preset stands in. Each kind has two presets that double as demo examples.
 - **Why:** "paste a goal" is the pitch, and it must work with no API key. The matcher is the safety net for when the LLM fails. Trade-off: name matching misses skills described in other words, and common words like "design" can match; the user can remove them in gap analysis.
 - **Agent's role:** I asked for generic goals with a kind instead of job posts only, and for presets as the fallback. The agent chose the target level per kind and the alias list, dropped aliases that clash with ordinary words ("Next", "Spring"), and added a test that every preset's own text finds its listed skills.
-- **Commits:** `02d6a46`, `6b3a6ee`
-- **Looking back:** _to fill in at the end_
+- **Commits:** `02d6a46`, `6b3a6ee` · **Looking back:** _to fill in at the end_
 
 ### D6. Transfer comes from graph siblings plus curated cross-stack pairs
-
-- **When:** day 1
-- **Area:** data
+- **When:** day 1 · **Area:** data
 - **Context:** the gap analysis should show what transfers from skills the user already has. `skills.json` only links skills to a parent, so it cannot say that Laravel helps with FastAPI.
 - **Options considered:** graph siblings plus a small curated file of cross-stack pairs; graph siblings only; let the LLM decide at runtime.
 - **Choice:** a known skill transfers if it shares a parent with the gap (MySQL to PostgreSQL) or appears with it in `data/transfer_pairs.json` (PHP to Python, Laravel to FastAPI). It counts from Beginner level up, and a curated pair beats a sibling.
 - **Why:** PHP→Python and Laravel→FastAPI is the whole point of "beyond your stack", and the graph alone wouldn't know that. Trade-off: the pairs are hand-picked and incomplete, and some siblings are weak hints (Pandas under Python says little about FastAPI).
 - **Agent's role:** the agent proposed the options, wrote the pairs from the skill names in the graph, and made unknown names fail at load time so a typo cannot slip in silently.
-- **Commits:** `c33d0fd`, `6b3a6ee`
-- **Looking back:** _to fill in at the end_
+- **Commits:** `c33d0fd`, `6b3a6ee` · **Looking back:** _to fill in at the end_
 
 ### D7. Path order: prerequisites first, then shortest step; hours cut by transfer and experience
-
-- **When:** day 1
-- **Area:** architecture
+- **When:** day 1 · **Area:** architecture
 - **Context:** the gaps need an order someone can actually learn in, and estimates that make the "bridge" visible.
 - **Options considered:** topological order with the shortest unlocked step first; the same order with ties broken by goal priority; a flat number of hours per skill.
 - **Choice:** `graphlib.TopologicalSorter` puts graph parents before children; among steps unlocked together the shortest goes first. Hours come from a per-level table, x0.6 when a skill transfers, x0.85 from 5 years and x0.75 from 10 years of experience, never below 1. Each step keeps its base hours so the UI can show hours saved.
 - **Why:** quick wins keep a learner motivated, and transfer and experience should visibly shorten the path in the demo. Trade-off: the numbers are rough heuristics, not measured learning times, and shortest-first can push the step the goal cares most about later.
 - **Agent's role:** the agent proposed the options and the multipliers, and added a test that a PHP/Laravel developer gets a shorter path to FastAPI than a newcomer. Strict mypy caught an int-to-float reassignment in the estimate, which the agent fixed.
-- **Commits:** `8486d26`
-- **Looking back:** _to fill in at the end_
+- **Commits:** `8486d26` · **Looking back:** _to fill in at the end_
 
 ### D8. Replanning keeps finished work and reports what changed
-
-- **When:** day 1
-- **Area:** architecture
+- **When:** day 1 · **Area:** architecture
 - **Context:** capability 4 asks what happens when the path changes: after editing gaps, changing the goal or updating the profile.
 - **Options considered:** keep done steps and return a readable diff; keep done steps with no diff; reset progress on every change.
 - **Choice:** done steps stay. A finished skill comes back only if the new target is higher, as one open step starting from the level reached. `replan` returns a `PathChange`: added, removed, retargeted, kept done, hours left before and after, and the next step before and after.
 - **Why:** losing progress when the goal changes would annoy me, and seeing what changed is literally what capability 4 asks for. Trade-off: more code and more cases to test than a reset.
 - **Agent's role:** the agent wrote replan from the draft's design. Its own new test found that a reopened skill appeared twice (a done and an open copy), so marking it would toggle both; it changed replan to keep one step per skill and added a test for that.
-- **Commits:** `71fa5f3`, `9770aa0`
-- **Looking back:** _to fill in at the end_
+- **Commits:** `71fa5f3`, `9770aa0` · **Looking back:** _to fill in at the end_
 
 ### D9. SQLite through SQLModel, several profiles, no login
-
-- **When:** day 1
-- **Area:** data
+- **When:** day 1 · **Area:** data
 - **Context:** profiles, goals, gap edits and progress must survive restarts, and the demo should compare a JS/PHP developer with a newcomer.
 - **Options considered:** SQLite through SQLModel with real tables; SQLite with one JSON document per profile; in memory only.
 - **Choice:** SQLite via SQLModel, URL from `SKIPWISE_DATABASE_URL`. Tables for profiles, profile skills, gap edits and plan steps (each step stored as a JSON snapshot). Several named profiles, no login. A repository module converts rows to domain models, so rows never leave it. Tests use in-memory SQLite.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: zero setup from a fresh clone, real tables with transactions, and SQLModel rows are Pydantic models. Trade-off: SQLite has a single writer, which is fine for a demo.
 - **Agent's role:** the agent recommended this option and wrote the tables, the repository and the round-trip tests. I agreed.
-- **Commits:** `7273559`, `2684320`
-- **Looking back:** _to fill in at the end_
+- **Commits:** `7273559`, `2684320` · **Looking back:** _to fill in at the end_
 
 ### D10. FastAPI with server-rendered Jinja2 pages and HTMX from a CDN
-
-- **When:** day 1
-- **Area:** interface
+- **When:** day 1 · **Area:** interface
 - **Context:** the demo must show capabilities 1 to 4 on screen, with no JavaScript build step and all logic in Python, where idiom is scored.
 - **Options considered:** FastAPI with Jinja2 pages and HTMX for partial updates; the same pages with plain forms and full reloads; a CLI.
 - **Choice:** FastAPI app factory, Jinja2 templates, hand-written CSS, and HTMX 2 pinned from a CDN with an integrity hash. Every POST answers with a 303 redirect, so the app works without JavaScript; HTMX follows it and swaps only the workspace. Forms are Pydantic models read with FastAPI's `Form()`. At first a standard-library parser stood in, because `Form()` needs python-multipart, which was not on the approved list; I approved it on day 3 and the parser was removed.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: a UI demos far better than a terminal, HTMX gives in-place updates without Node tooling, and Pydantic validates every form. Trade-off: less polished interactivity than a single-page app.
 - **Agent's role:** the agent recommended this option and built the pages. It chose the redirect-and-swap pattern, worked around python-multipart until I approved it, and pinned HTMX with a hash it computed from the published file.
-- **Commits:** `0c770fb`, `583f85b`
-- **Looking back:** _to fill in at the end_
+- **Commits:** `0c770fb`, `583f85b` · **Looking back:** _to fill in at the end_
 
 ### D11. Ticking a step updates the profile, then replans
-
-- **When:** day 1
-- **Area:** architecture
+- **When:** day 1 · **Area:** architecture
 - **Context:** marking a step done could leave the profile saying the skill is still missing, so the profile and the path would drift apart.
 - **Options considered:** ticking raises the skill in the profile to the step's target (unticking restores it); progress tracked separately, with the profile changed only by hand.
 - **Choice:** ticking raises the skill to the step's target and stores the level it had before; unticking restores that level. Every tick replans, so a newly learned skill can shorten other steps (finishing Django gives Pandas a sibling head start), shown as "re-estimated" in the change panel.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: the profile stays true, and a later replan treats the skill as met. Trade-off: one tick touches the profile, the steps and the change log.
 - **Agent's role:** the agent raised this choice while building the service layer, recommended it, and extended `PathChange` with `re_estimated` so the effect is visible. I agreed.
-- **Commits:** `2684320`, `0c770fb`
-- **Looking back:** _to fill in at the end_
+- **Commits:** `2684320`, `0c770fb` · **Looking back:** _to fill in at the end_
 
 ### D12. One dashboard; each action swaps only the sections it changes
-
-- **When:** day 3
-- **Area:** interface
+- **When:** day 3 · **Area:** interface
 - **Context:** after testing, the first UI felt like a student form app: separate forms, whole-workspace swaps, no live feedback.
 - **Options considered:** one partial template per section, with HTMX swapping only what changed (out of band); keep swapping the whole workspace on every action.
 - **Choice:** a dashboard of partials (headline, skills, goal, comparison, gaps, path, what changed). Every HTMX post answers with the affected sections swapped out of band; plain posts still get a 303 redirect. Live skill search, level pills, gap cards in three groups, a path timeline, and errors as toasts. One accent colour, system fonts, small settle animations.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: smaller swaps feel instant and nothing jumps, and the redirects keep the app usable without JavaScript. Trade-off: more templates, and each action re-renders several sections on the server.
 - **Agent's role:** the agent built the dashboard and tested it in my browser. That test found three misleading "what changed" messages (first path, covered skills, ticks), which it fixed with tests. The goal form is only re-sent when the goal changes, so unsaved typing is never lost.
-- **Commits:** filled in as I go
-- **Looking back:** _to fill in at the end_
+- **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
 
 ### D13. Readiness from hours left; no migrations, a fresh database instead
-
-- **When:** day 3
-- **Area:** architecture, data
+- **When:** day 3 · **Area:** architecture, data
 - **Context:** the result should feel smart: one headline number, hours saved by the bridge, and a date. Hours per week is a new profile column, and SQLModel does not migrate existing tables.
 - **Options considered:** readiness = 1 - hours left / hours a beginner would need; readiness = share of required skills met. For the schema: add missing columns at startup; delete the old database once.
 - **Choice:** readiness from hours, so known levels, transfer, experience and finished steps all move it. Savings are split into transfer and experience. Ready-by = today + hours left / hours per week (default 6). No migrations: startup refuses an outdated database with a message to delete it.
 - **Why:** for readiness I accepted the agent's recommendation and had no different view; its reasoning was that a skill count ignores partial levels and transfer. For the database I chose a fresh one, because we can create a fresh one this way. Trade-off: local data is lost on a schema change.
 - **Agent's role:** the agent recommended the readiness formula and added the startup check, so an old database fails with a clear message instead of an SQL error.
-- **Commits:** filled in as I go
-- **Looking back:** _to fill in at the end_
+- **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
 
 ### D14. Compare the current goal with the closest fictional presets
-
-- **When:** day 3
-- **Area:** architecture
+- **When:** day 3 · **Area:** architecture
 - **Context:** a list of gaps for one goal does not show where the profile stands overall. Seeing which goals are closest makes the result feel smart.
 - **Options considered:** rank the current goal against the presets by readiness, with a switch button, and store nothing; let each profile save up to three goals of its own.
 - **Choice:** the current goal plus the three most-ready presets, ranked by readiness, each with a switch button. It is computed on every view and stored nowhere. With no goal yet, the presets alone act as suggestions.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: no new table or editing UI, and the presets already exist. Trade-off: you compare only against the shipped examples, not your own saved goals.
 - **Agent's role:** the agent recommended it and wrote the ranking. It made sure a preset in use is not listed twice.
-- **Commits:** filled in as I go
-- **Looking back:** _to fill in at the end_
+- **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+
+### D18. Infrastructure from the code review: CI, logging, staged-tree hook, hardening
+- **When:** day 3 · **Area:** tooling
+- **Context:** a separate review pass found no CI, no logging, a pre-commit hook that checked the working tree instead of the staged one, SQLite without WAL, and POST routes any other web page could submit to.
+- **Options considered:** each item could be done now or left for after the agent feature; also Docker and a coverage gate (left out: coverage needs a new dependency, Docker isn't needed to judge or run the app).
+- **Choice:** all four: GitHub Actions running `uv sync --locked` and `make check`; logging plus a catch-all error handler; a hook that stashes unstaged and untracked changes during the check; SQLite WAL and busy_timeout, an Origin check on POSTs, and config paths that don't depend on the working directory.
+- **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: each is small, CI proves the "make check is green" claim to judges, and the hook bug had already blocked a commit with an unrelated untracked file. Trade-off: the Origin check refuses POSTs from tools that send a foreign Origin.
+- **Agent's role:** the agent ran the review through a separate reviewer, confirmed each finding with a failing test or a reproduction before changing code, and proposed this batch.
+- **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
 
 ## Anything else
 
