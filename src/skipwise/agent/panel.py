@@ -61,6 +61,12 @@ class Review(BaseModel):
             return "high"
         return "medium" if self.confidence >= 50 else "low"  # noqa: PLR2004
 
+    @property
+    def ordered(self) -> tuple[Check, ...]:
+        """Disagreements first, then warnings, notes and agreements."""
+        rank = {Verdict.DISAGREE: 0, Verdict.WARN: 1, Verdict.NOTE: 2, Verdict.AGREE: 3}
+        return tuple(sorted(self.checks, key=lambda c: rank[c.verdict]))
+
     def count(self, verdict: Verdict) -> int:
         return sum(c.verdict is verdict for c in self.checks)
 

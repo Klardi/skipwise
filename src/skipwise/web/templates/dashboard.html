@@ -1,21 +1,23 @@
 {% extends "base.html" %}
 {% block title %}{{ view.profile.display_name }} · Skipwise{% endblock %}
-{% block topbar %}<a href="/" class="topbar-link">All profiles</a>{% endblock %}
+{% block crumbs %}
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="/" class="crumb-home">Profiles</a><span class="crumb-sep" aria-hidden="true">/</span><strong>{{ view.profile.display_name }}</strong>
+</nav>
+{% endblock %}
 {% block content %}
 {% with oob=False %}
-<div class="dashboard">
-  {% include "partials/_headline.html" %}
-  <div class="columns">
-    <div class="col col-left">
-      {% include "partials/_skills.html" %}
-      {% include "partials/_goal.html" %}
-      {% include "partials/_compare.html" %}
-    </div>
-    <div class="col col-right">
-      {% include "partials/_changes.html" %}
-      {% include "partials/_path.html" %}
-      {% include "partials/_gaps.html" %}
-    </div>
+<div class="workspace">
+  {% include "partials/_nav.html" %}
+  <div class="workspace-main">
+    {% include "partials/_headline.html" %}
+    {% include "partials/_changes.html" %}
+    {% include "partials/_skills.html" %}
+    {% include "partials/_goal.html" %}
+    {% include "partials/_analysis.html" %}
+    {% include "partials/_gaps.html" %}
+    {% include "partials/_path.html" %}
+    {% include "partials/_compare.html" %}
   </div>
 </div>
 {% endwith %}

@@ -1,9 +1,17 @@
 {% extends "base.html" %}
 {% from "partials/_kit.html" import kit_panel %}
 {% block title %}{{ sk.step.name }} build kit · Skipwise{% endblock %}
+{% block crumbs %}
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="/" class="crumb-home">Profiles</a><span class="crumb-sep" aria-hidden="true">/</span>
+  <a href="/profiles/{{ sk.profile_id }}#path">Path</a><span class="crumb-sep" aria-hidden="true">/</span><strong>{{ sk.step.name }}</strong>
+</nav>
+{% endblock %}
 {% block content %}
-<section class="card kit-page" id="kit-{{ sk.step.skill_id }}">
-  <h2 class="card-title">Build kit: {{ sk.step.name }}</h2>
-  {{ kit_panel(sk.result, sk.step, sk.profile_id, sk.kept_previous, standalone=true) }}
+<section class="kit-page">
+  <h1 class="page-title">Build kit: {{ sk.step.name }}</h1>
+  <div class="card" id="kit-{{ sk.step.skill_id }}">
+    {{ kit_panel(sk.result, sk.step, sk.profile_id, sk.kept_previous, standalone=true) }}
+  </div>
 </section>
 {% endblock %}

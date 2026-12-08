@@ -1,32 +1,34 @@
 {% from "partials/_macros.html" import oob_attr %}
+{# What the last edit changed. Shown as a banner only when something did. #}
 {% set c = view.last_change %}
-<section id="changes" class="card changes{% if c and not c.is_empty and not c.is_first %} has-changes{% endif %}"{{ oob_attr(oob) }} aria-live="polite">
-  <h2 class="card-title">What changed</h2>
-  {% if not c %}
-    <p class="empty">Changes to your path show up here after every edit.</p>
-  {% elif c.is_empty %}
-    <p class="empty">Your path did not change.</p>
-  {% elif c.is_first %}
-    <p class="first-path">Your first path: <strong>{{ c.added|length }} step{{ "s" if c.added|length != 1 }}</strong>, {{ c.hours_after }} h. Tick a step or edit your gaps, and every change shows up here.</p>
+{% set show = c and not c.is_empty %}
+<section id="changes" class="{{ 'changes' if show else 'changes-quiet' }}" aria-label="What changed"{{ oob_attr(oob) }}>
+  {% if show %}
+  <div aria-live="polite">
+  {% if c.is_first %}
+    <div class="changes-head"><h2>Your first path</h2>
+      <p class="small"><strong>{{ c.added|length }} step{{ "s" if c.added|length != 1 }}</strong>, {{ c.hours_after }} h. Tick a step or edit your gaps, and every change shows up here.</p></div>
   {% else %}
-  <div class="delta">
-    <div class="delta-hours">
-      <span class="muted">Hours left</span>
-      <span class="from">{{ c.hours_before }} h</span> → <strong class="{{ 'good' if c.hours_after < c.hours_before else 'bad' if c.hours_after > c.hours_before else '' }}">{{ c.hours_after }} h</strong>
+    <div class="changes-head">
+      <h2>What changed</h2>
+      <div class="delta">
+        {% set diff = c.hours_after - c.hours_before %}
+        <span>Hours left <span class="from">{{ c.hours_before }} h</span> → <strong>{{ c.hours_after }} h</strong>
+          {% if diff %}<span class="delta-pill {{ 'good' if diff < 0 else 'bad' }}">{{ "%+d"|format(diff) }} h</span>{% endif %}</span>
+        {% if c.next_before != c.next_after %}<span>Next step <span class="from">{{ c.next_before or "none" }}</span> → <strong>{{ c.next_after or "none" }}</strong></span>{% endif %}
+      </div>
     </div>
-    {% if c.next_before != c.next_after %}
-    <div class="delta-next"><span class="muted">Next step</span> {{ c.next_before or "none" }} → <strong>{{ c.next_after or "none" }}</strong></div>
-    {% endif %}
+    <ul class="change-list">
+      {% for name in c.completed %}<li class="ch ch-good"><span class="ch-kind">done</span>{{ name }}</li>{% endfor %}
+      {% for name in c.covered %}<li class="ch ch-good"><span class="ch-kind">now covered</span>{{ name }}</li>{% endfor %}
+      {% for name in c.added %}<li class="ch ch-neutral"><span class="ch-kind">added</span>{{ name }}</li>{% endfor %}
+      {% for name in c.retargeted %}<li class="ch ch-neutral"><span class="ch-kind">new target</span>{{ name }}</li>{% endfor %}
+      {% for name in c.re_estimated %}<li class="ch ch-neutral"><span class="ch-kind">new estimate</span>{{ name }}</li>{% endfor %}
+      {% for name in c.reopened %}<li class="ch ch-bad"><span class="ch-kind">reopened</span>{{ name }}</li>{% endfor %}
+      {% for name in c.removed %}<li class="ch ch-bad"><span class="ch-kind">removed</span><s>{{ name }}</s></li>{% endfor %}
+    </ul>
+    {% if c.kept_done %}<p class="muted xs">Kept {{ c.kept_done }} finished step{{ "s" if c.kept_done != 1 }}.</p>{% endif %}
+  {% endif %}
   </div>
-  <ul class="change-list">
-    {% for name in c.completed %}<li class="ch ch-completed"><span class="ch-kind">done</span> {{ name }}</li>{% endfor %}
-    {% for name in c.reopened %}<li class="ch ch-reopened"><span class="ch-kind">reopened</span> {{ name }}</li>{% endfor %}
-    {% for name in c.covered %}<li class="ch ch-covered"><span class="ch-kind">now covered</span> {{ name }}</li>{% endfor %}
-    {% for name in c.added %}<li class="ch ch-added"><span class="ch-kind">added</span> {{ name }}</li>{% endfor %}
-    {% for name in c.removed %}<li class="ch ch-removed"><span class="ch-kind">removed</span> <s>{{ name }}</s></li>{% endfor %}
-    {% for name in c.retargeted %}<li class="ch ch-retargeted"><span class="ch-kind">new target</span> {{ name }}</li>{% endfor %}
-    {% for name in c.re_estimated %}<li class="ch ch-reestimated"><span class="ch-kind">new estimate</span> {{ name }}</li>{% endfor %}
-  </ul>
-  {% if c.kept_done %}<p class="muted small">Kept {{ c.kept_done }} finished step{{ "s" if c.kept_done != 1 }}.</p>{% endif %}
   {% endif %}
 </section>

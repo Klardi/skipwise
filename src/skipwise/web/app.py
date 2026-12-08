@@ -18,6 +18,7 @@ from skipwise.domain.progress import StepNotFoundError
 from skipwise.domain.skills import UnknownSkillError
 from skipwise.logs import configure_logging
 from skipwise.services.knowledge import load_knowledge
+from skipwise.services.planner import NoGoalError
 from skipwise.web.routes import is_htmx, router, templates
 
 logger = logging.getLogger(__name__)
@@ -93,6 +94,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(StepNotFoundError)
     async def bad_skill(request: Request, exc: KeyError) -> HTMLResponse:
         return _error(request, f"Unknown skill or step: {exc}", 400)
+
+    @app.exception_handler(NoGoalError)
+    async def no_goal(request: Request, _exc: NoGoalError) -> HTMLResponse:
+        return _error(request, "Set a goal first: there is nothing to analyse yet.", 400)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_input(request: Request, exc: RequestValidationError) -> HTMLResponse:

@@ -1,30 +1,49 @@
-{% from "partials/_macros.html" import post, oob_attr %}
+{% from "partials/_macros.html" import oob_attr %}
 {% set p = view.profile %}
 {% set current_kind = p.goal.kind if p.goal else GoalKind.ROLE %}
-<section id="goal" class="card"{{ oob_attr(oob) }}>
-  <h2 class="card-title"><span class="num">2</span> Your goal</h2>
-  <form {{ post("/profiles/%d/goal"|format(view.id)) }} class="goal-form">
-    <div class="segmented" role="radiogroup" aria-label="Goal kind">
-      {% for kind in GoalKind %}
-      <label><input type="radio" name="kind" value="{{ kind.value }}"{% if kind == current_kind %} checked{% endif %}><span>{{ kind.value|capitalize }}</span></label>
+{% set ai_on = agent and agent.live and agent.mode.value == "off" %}
+<section id="goal" class="section" aria-labelledby="goal-title"{{ oob_attr(oob) }}>
+  <div class="section-head">
+    <div>
+      <div class="section-title"><span class="section-step">2</span><h2 id="goal-title">Your goal</h2></div>
+      <p class="section-sub">A job post, a project idea, or a stack to move to. Paste it as it is.</p>
+    </div>
+  </div>
+  <div class="card">
+    <form method="post" action="/profiles/{{ view.id }}/goal" hx-post="/profiles/{{ view.id }}/goal" hx-swap="none"
+          hx-indicator="#goal-busy" hx-disabled-elt="find button[type=submit]" class="goal-form">
+      <div class="goal-top">
+        <fieldset class="segmented">
+          <legend>Goal kind</legend>
+          {% for kind in GoalKind %}
+          <label><input type="radio" name="kind" value="{{ kind.value }}"{% if kind == current_kind %} checked{% endif %}><span>{{ kind.value|capitalize }}</span></label>
+          {% endfor %}
+        </fieldset>
+        <span class="muted xs">Role: day-to-day fluency · Project: enough to build it · Stack: your new main stack</span>
+      </div>
+      <label class="sr-only" for="goal-text">What are you aiming for?</label>
+      <textarea id="goal-text" name="text" rows="6" maxlength="20000" class="paste"
+                placeholder="Paste a job post, describe a project, or write “move from Laravel to FastAPI”.">{{ p.goal.text if p.goal else "" }}</textarea>
+      <div class="goal-actions">
+        <button type="submit" class="btn">{{ "Analyse again" if p.goal else "Analyse goal" }}</button>
+        <span class="muted xs">{% if ai_on %}Three AI analysts ({{ agent.model }}) read it; the rules check them and answer if the AI fails.{% else %}The rule-based analysts read it (AI is off). Each result says who answered.{% endif %}</span>
+      </div>
+      <div id="goal-busy" class="busy-panel htmx-indicator" role="status">
+        <p><span class="spinner" aria-hidden="true"></span>{{ "The analysts are reading your goal. This can take a few seconds." if ai_on else "Reading your goal…" }}</p>
+        <div class="skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div>
+    </form>
+    {% include "partials/_goal_reading.html" %}
+    <div class="presets">
+      <span class="presets-label">{{ "Or replace it with an example" if p.goal else "Or try an example" }}</span>
+      {% for preset in presets %}
+      <form method="post" action="/profiles/{{ view.id }}/goal" hx-post="/profiles/{{ view.id }}/goal" hx-swap="none" hx-indicator="#goal-busy"
+            {% if p.goal %}hx-confirm="Replace your goal with the example “{{ preset.title }}”?"{% endif %}>
+        <input type="hidden" name="kind" value="{{ preset.kind.value }}">
+        <input type="hidden" name="text" value="{{ preset.text }}">
+        <button type="submit" class="chip chip-button"><span class="tag">{{ preset.kind.value }}</span>{{ preset.title }}</button>
+      </form>
       {% endfor %}
     </div>
-    <textarea name="text" rows="7" maxlength="20000" class="paste"
-              placeholder="Paste a job post, describe a project, or just write “move to Go”.">{{ p.goal.text if p.goal else "" }}</textarea>
-    <div class="goal-actions">
-      <button type="submit" class="btn">Analyse goal</button>
-      <span class="muted small">{% if agent and agent.live and agent.mode.value == "off" %}{{ agent.model }} reads your goal; only skills in the skill graph are kept, and the built-in matcher steps in if it fails.{% else %}The built-in matcher reads your goal (AI is off): it finds skills by name in the skill graph.{% endif %}</span>
-    </div>
-  </form>
-  <div class="presets">
-    <span class="presets-label">Try an example</span>
-    {% for preset in presets %}
-    <form {{ post("/profiles/%d/goal"|format(view.id)) }}>
-      <input type="hidden" name="kind" value="{{ preset.kind.value }}">
-      <input type="hidden" name="text" value="{{ preset.text }}">
-      <button type="submit" class="chip chip-button"><small>{{ preset.kind.value }}</small> {{ preset.title }}</button>
-    </form>
-    {% endfor %}
   </div>
-  {% include "partials/_goal_reading.html" %}
 </section>

@@ -46,7 +46,7 @@ def test_health(client: TestClient) -> None:
 
 
 def test_home_lists_profiles_and_offers_demo(client: TestClient) -> None:
-    assert "Load demo profiles" in client.get("/").text
+    assert "Try the demo profiles" in client.get("/").text
     create(client)
     assert "JS/PHP developer" in client.get("/").text
 
@@ -61,21 +61,31 @@ def test_demo_profiles_land_on_a_full_dashboard(client: TestClient) -> None:
 
 def test_dashboard_shows_every_capability(client: TestClient, page: str) -> None:
     html = client.get(page).text
-    for section in ("Your skills", "Your goal", "Gap analysis", "Learning path", "What changed"):
+    for section in ("Your profile", "Your goal", "The analysis", "Your gaps", "Your path"):
         assert section in html
-    assert "Matched in your text" in html
-    assert "Saved by transfer" in html
+    assert "Compare goals" in html
+    assert "Read by the rules" in html
+    assert "transfer + experience" in html
     assert "Ready by" in html
-    assert "How close are you?" in html
+    assert "What we understood" in html  # the analysis panel (D20)
+    assert "Requirements analyst" in html
     assert 'class="chip chip-bridge"' in html  # what you already know that helps
 
 
 def test_htmx_post_returns_only_out_of_band_sections(client: TestClient, page: str) -> None:
     html = client.post(f"{page}/steps/{PYTHON}", data={"done": "true"}, headers=HX).text
     assert "<html" not in html
-    assert {"headline", "skills", "compare", "gaps", "path", "changes", "goal-reading"} <= oob_ids(
-        html
-    )
+    assert {
+        "headline",
+        "skills",
+        "compare",
+        "gaps",
+        "path",
+        "changes",
+        "goal-reading",
+        "analysis",
+        "nav",
+    } <= oob_ids(html)
     assert "goal" not in oob_ids(html)  # typing in the goal box is never overwritten
     assert "1/3 steps" in html
 
@@ -88,7 +98,7 @@ def test_changing_the_goal_resends_the_goal_form(client: TestClient, page: str) 
 def test_live_search_marks_known_skills(client: TestClient, page: str) -> None:
     html = client.get(f"{page}/search", params={"for": "skills", "q": "lar"}).text
     assert "Laravel" in html
-    assert "known" in html
+    assert "in your profile" in html
     html = client.get(f"{page}/search", params={"for": "gaps", "gq": "dock"}).text
     assert "Docker" in html
     assert f'action="{page}/gaps"' in html
@@ -103,9 +113,9 @@ def test_search_works_without_javascript(client: TestClient, page: str) -> None:
 def test_gap_edits_and_what_changed(client: TestClient, page: str) -> None:
     html = client.post(f"{page}/gaps/{DJANGO}/remove", headers=HX).text
     assert "Removed by you" in html
-    assert "ch-removed" in html
+    assert "ch-bad" in html
     html = client.post(f"{page}/gaps", data={"skill_id": DOCKER, "level": 2}, headers=HX).text
-    assert "ch-added" in html
+    assert "ch-neutral" in html
 
 
 def test_pace_moves_the_ready_by_date(client: TestClient, page: str) -> None:
@@ -163,15 +173,15 @@ def test_without_a_key_the_goal_reading_says_why_it_fell_back(
     client: TestClient, page: str
 ) -> None:
     html = client.get(page).text
-    assert "AI off: no key, fallbacks only" in html
+    assert "AI off · rules only" in html
     assert "AI unavailable (no API key)" in html
-    assert "Matched in your text" in html
+    assert "Read by the rules" in html
 
 
 def test_a_build_kit_falls_back_and_is_shown_in_place(client: TestClient, page: str) -> None:
     response = client.post(f"{page}/kits/{PYTHON}", headers=HX)
     assert response.status_code == 200
-    assert "Fallback · template" in response.text
+    assert "Template" in response.text
     assert "Prompt for your coding agent" in response.text
     assert "Python" in response.text
     assert "Try the AI again" in response.text
@@ -193,7 +203,7 @@ def test_the_simulator_switches_modes_and_reports_them(client: TestClient, page:
     assert "timed out" in kit
     assert "simulated" in kit
     client.post("/agent/simulate", data={"mode": "off"}, headers=HX)
-    assert "AI off: no key" in client.get(page).text
+    assert "AI off · rules only" in client.get(page).text
 
 
 @pytest.mark.parametrize("back", ["//evil.example", "https://evil.example", "evil"])
@@ -209,3 +219,30 @@ def test_the_plan_downloads_as_markdown(client: TestClient, page: str) -> None:
     assert "attachment" in response.headers["content-disposition"]
     assert response.text.startswith("# Skipwise plan: JS/PHP developer")
     assert "### Prompt for your coding agent" in response.text
+
+
+def test_the_analysis_can_be_run_again_and_shows_who_answered(
+    client: TestClient, page: str
+) -> None:
+    html = client.post(f"{page}/analysis", headers=HX).text
+    assert "analysis" in oob_ids(html)
+    assert html.count('class="badge badge-rules"') >= 3  # no key: the rules answered all three
+    assert "AI unavailable (no API key)" in html
+
+
+def test_a_bonus_skill_can_be_added_to_the_path_from_the_analysis(client: TestClient) -> None:
+    created = client.post("/profiles", data={"display_name": "Dev", "years_experience": "3"})
+    page = created.url.path
+    goal = "Python developer.\n\nNice to have:\n- Docker"
+    html = client.post(f"{page}/goal", data={"kind": "role", "text": goal}).text
+    assert "Bonuses" in html
+    assert "+ Add to my path" in html
+    html = client.post(f"{page}/gaps", data={"skill_id": "13", "level": "2"}).text
+    assert "in your path" in html
+
+
+def test_running_the_analysis_without_a_goal_says_so(client: TestClient) -> None:
+    page = client.post("/profiles", data={"display_name": "Dev", "years_experience": "3"}).url.path
+    response = client.post(f"{page}/analysis")
+    assert response.status_code == 400
+    assert "Set a goal first" in response.text

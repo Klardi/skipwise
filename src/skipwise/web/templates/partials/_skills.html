@@ -1,45 +1,62 @@
 {% from "partials/_macros.html" import post, oob_attr %}
 {% set p = view.profile %}
-<section id="skills" class="card"{{ oob_attr(oob) }}>
-  <div class="card-head">
-    <h2 class="card-title"><span class="num">1</span> Your skills</h2>
-    <details class="edit-details">
-      <summary class="btn btn-ghost btn-small">Edit profile</summary>
-      <form {{ post("/profiles/%d/details"|format(view.id)) }} class="stack">
-        <label class="field">Name <input name="display_name" value="{{ p.display_name }}" required maxlength="80"></label>
-        <label class="field">Years of experience <input name="years_experience" type="number" min="0" max="60" value="{{ p.years_experience }}" required></label>
-        <button type="submit" class="btn btn-small">Save</button>
-      </form>
-    </details>
+<section id="skills" class="section" aria-labelledby="skills-title"{{ oob_attr(oob) }}>
+  <div class="section-head">
+    <div>
+      <div class="section-title"><span class="section-step">1</span><h2 id="skills-title">Your profile</h2></div>
+      <p class="section-sub">The skills you already have. Everything else is measured from here.</p>
+    </div>
+    <div class="section-actions">
+      <button type="button" class="btn btn-secondary btn-sm" popovertarget="edit-profile">Edit name and years</button>
+    </div>
   </div>
-
-  <form class="search" method="get" action="/profiles/{{ view.id }}" role="search">
-    <input type="search" name="q" placeholder="Search skills, e.g. laravel, docker…" autocomplete="off"
-           aria-label="Search skills to add"
-           hx-get="/profiles/{{ view.id }}/search?for=skills" hx-trigger="input changed delay:150ms, search"
-           hx-target="#skill-results" hx-swap="innerHTML">
-  </form>
-  <div id="skill-results" class="results">{% if skill_results %}{% include "partials/_search_results.html" %}{% endif %}</div>
-
-  <ul class="skill-list">
-  {% for k in p.skills|sort(attribute="skill_id") %}
-    {% set name = graph.get(k.skill_id).name %}
-    <li class="skill-row">
-      <span class="skill-name">{{ name }}</span>
-      <form {{ post("/profiles/%d/skills"|format(view.id)) }} class="pills" aria-label="Level for {{ name }}">
-        <input type="hidden" name="skill_id" value="{{ k.skill_id }}">
-        {% for lvl in range(1, 6) %}
-        <button type="submit" name="level" value="{{ lvl }}" class="pill{% if lvl == k.level %} on{% endif %}"
-                title="{{ SkillLevel(lvl).label }}" aria-pressed="{{ 'true' if lvl == k.level else 'false' }}">{{ SkillLevel(lvl).label[:1] }}</button>
-        {% endfor %}
-      </form>
-      <form {{ post("/profiles/%d/skills/%d/delete"|format(view.id, k.skill_id)) }}>
-        <button type="submit" class="icon-btn" aria-label="Remove {{ name }}" title="Remove">×</button>
-      </form>
-    </li>
-  {% else %}
-    <li class="empty">Search above and add the skills you already have.</li>
-  {% endfor %}
-  </ul>
-  {% if p.skills %}<p class="legend">A Aware · B Beginner · W Working · S Strong · E Expert</p>{% endif %}
+  <div id="edit-profile" popover class="edit-pop">
+    <h3>Edit profile</h3>
+    <form {{ post("/profiles/%d/details"|format(view.id)) }} class="stack">
+      <label class="field">Profile name <input name="display_name" value="{{ p.display_name }}" required maxlength="80"></label>
+      <label class="field">Years of experience <input name="years_experience" type="number" min="0" max="60" value="{{ p.years_experience }}" required>
+        <span class="field-hint">Shortens estimates by 15% from 5 years, 25% from 10.</span></label>
+      <div class="row">
+        <button type="submit" class="btn">Save</button>
+        <button type="button" class="btn btn-ghost" popovertarget="edit-profile" popovertargetaction="hide">Cancel</button>
+      </div>
+    </form>
+  </div>
+  <div class="card">
+    <form class="search skill-search" method="get" action="/profiles/{{ view.id }}" role="search">
+      <label class="sr-only" for="skill-q">Search skills to add</label>
+      <input id="skill-q" type="search" name="q" placeholder="Add a skill you have: laravel, docker, react…" autocomplete="off"
+             hx-get="/profiles/{{ view.id }}/search?for=skills" hx-trigger="input changed delay:150ms, search"
+             hx-target="#skill-results" hx-swap="innerHTML">
+      <div id="skill-results" class="results">{% if skill_results %}{% include "partials/_search_results.html" %}{% endif %}</div>
+    </form>
+    {% if p.skills %}
+    <ul class="skill-list">
+    {% for k in p.skills|sort(attribute="level", reverse=true) %}
+      {% set skill = graph.get(k.skill_id) %}
+      {% set parent = graph.parent(k.skill_id) %}
+      <li class="skill-row">
+        <span class="skill-name" title="{{ skill.name }}">{{ skill.name }}{% if parent %}<small>{{ parent.name }}</small>{% endif %}</span>
+        <form {{ post("/profiles/%d/skills"|format(view.id)) }} class="pills" aria-label="Level for {{ skill.name }}">
+          <input type="hidden" name="skill_id" value="{{ k.skill_id }}">
+          {% for lvl in range(1, 6) %}
+          <button type="submit" name="level" value="{{ lvl }}" class="pill{% if lvl == k.level %} on{% endif %}"
+                  title="{{ SkillLevel(lvl).label }}" aria-label="{{ skill.name }}: {{ SkillLevel(lvl).label }}" aria-pressed="{{ 'true' if lvl == k.level else 'false' }}">{{ SkillLevel(lvl).label[:1] }}</button>
+          {% endfor %}
+        </form>
+        <form {{ post("/profiles/%d/skills/%d/delete"|format(view.id, k.skill_id)) }}>
+          <button type="submit" class="btn-icon" aria-label="Remove {{ skill.name }}" title="Remove">×</button>
+        </form>
+      </li>
+    {% endfor %}
+    </ul>
+    <p class="legend"><span><b>A</b> Aware</span><span><b>B</b> Beginner</span><span><b>W</b> Working</span><span><b>S</b> Strong</span><span><b>E</b> Expert</span></p>
+    {% else %}
+    <div class="empty-state">
+      <span class="empty-state-icon" aria-hidden="true">+</span>
+      <h3>No skills yet</h3>
+      <p>Search above and add what you already know, with a level. Transfer from these skills shortens your path.</p>
+    </div>
+    {% endif %}
+  </div>
 </section>

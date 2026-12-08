@@ -1,19 +1,34 @@
 {% from "partials/_macros.html" import oob_attr %}
-{# The AI status and the failure simulator. The simulator lets anyone watch every AI
-   result fall back to its deterministic version, with the reason shown. #}
-<div id="agent" class="agent{% if agent.mode.value != 'off' %} simulating{% elif not agent.live %} offline{% endif %}"{{ oob_attr(oob) }}>
-  <span class="agent-dot" aria-hidden="true"></span>
-  <span class="agent-label">
-    {% if agent.mode.value != "off" %}AI: {{ agent.mode.label|lower }}
-    {% elif agent.live %}AI live · {{ agent.model }}
-    {% else %}AI off: no key, fallbacks only{% endif %}
-  </span>
-  <form method="post" action="/agent/simulate" hx-post="/agent/simulate" hx-trigger="change" hx-swap="none" class="agent-form">
-    <input type="hidden" name="back" value="{{ request.url.path }}">
-    <label class="sr-only" for="failure-mode">Failure simulator</label>
-    <select id="failure-mode" name="mode" title="Failure simulator: make the next AI calls fail on purpose">
-      {% for m in agent.modes %}<option value="{{ m.value }}"{% if m == agent.mode %} selected{% endif %}>{{ m.label }}</option>{% endfor %}
-    </select>
-    <noscript><button type="submit" class="btn-ghost">Set</button></noscript>
-  </form>
+{# The AI status and the failure simulator (D17). The simulator makes the next AI calls
+   fail on purpose, so anyone can watch every result fall back, with the reason shown.
+   The panel is a native popover: no JavaScript beyond HTMX. #}
+{% set simulating = agent.mode.value != "off" %}
+<div id="agent" class="agent{% if simulating %} simulating{% elif not agent.live %} offline{% endif %}"{{ oob_attr(oob) }}>
+  <button type="button" class="agent-pill" popovertarget="sim-panel" aria-label="AI status and failure simulator">
+    <span class="agent-dot" aria-hidden="true"></span>
+    <span class="agent-text">
+      {% if simulating %}Simulating: {{ agent.mode.label|replace("Simulate ", "")|lower }}
+      {% elif agent.live %}AI live · {{ agent.model }}
+      {% else %}AI off · rules only{% endif %}
+    </span>
+    <span class="agent-caret" aria-hidden="true">▾</span>
+  </button>
+  <div id="sim-panel" popover class="sim-panel">
+    <h2>{% if agent.live %}AI is live: {{ agent.model }}{% else %}No API key: the rules answer{% endif %}</h2>
+    <p>Every AI result has a rule-based fallback and says which one answered. Make the next AI calls fail on purpose to watch it happen.</p>
+    <form method="post" action="/agent/simulate" hx-post="/agent/simulate" hx-trigger="change" hx-swap="none">
+      <input type="hidden" name="back" value="{{ request.url.path }}">
+      <fieldset class="sim-options">
+        <legend class="sr-only">Failure simulator</legend>
+        {% for m in agent.modes %}
+        <label class="sim-option">
+          <input type="radio" name="mode" value="{{ m.value }}"{% if m == agent.mode %} checked{% endif %}>
+          <strong>{{ "Off: real AI calls" if m.value == "off" else m.label }}</strong>
+          <small>{{ m.description }}</small>
+        </label>
+        {% endfor %}
+      </fieldset>
+      <noscript><button type="submit" class="btn btn-sm">Set</button></noscript>
+    </form>
+  </div>
 </div>

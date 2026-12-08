@@ -1,8 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="card">
-  <h1>Something is off</h1>
-  <p>{{ message }}</p>
-  <p><a href="/">Back to profiles</a></p>
+<section class="error-page">
+  <div class="empty-state">
+    <span class="empty-state-icon" aria-hidden="true">!</span>
+    <h1 class="card-title">Something is off</h1>
+    <p>{{ message }}</p>
+    <a href="/" class="btn btn-secondary">Back to profiles</a>
+  </div>
 </section>
 {% endblock %}

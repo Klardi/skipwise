@@ -1,13 +1,12 @@
 {% from "partials/_macros.html" import oob_attr %}
-<div id="goal-reading"{{ oob_attr(oob) }}>
+{# One line under the goal: who read it, and why the rules answered if the AI was tried. #}
+<div id="goal-reading" class="goal-reading"{{ oob_attr(oob) }}>
   {% if view.reading %}
   {% set r = view.reading %}
-  <p class="source source-{{ r.source.value }}">
-    <span class="badge">{{ {"llm": "AI read it", "matched": "Matched in your text", "preset": "Example used"}[r.source.value] }}</span>
-    {{ r.note }}
+  <p class="source source-{{ 'fallback' if r.fallback_reason else r.source.value }}">
+    <span class="badge badge-{{ 'fallback' if r.fallback_reason else r.source.value }}">{{ {"llm": "Read by AI", "matched": "Read by the rules", "preset": "Example stands in"}[r.source.value] }}</span>
+    {% if r.fallback_reason %}{{ r.fallback_reason }}{% else %}{{ r.requirements|length }} requirement{{ "s" if r.requirements|length != 1 }} found.{% endif %}
+    <a href="#analysis">See the analysis ↓</a>
   </p>
-  {% if r.fallback_reason %}
-  <p class="source source-fallback"><span class="badge">Fallback</span> {{ r.fallback_reason }} The built-in matcher answered instead.</p>
-  {% endif %}
   {% endif %}
 </div>

@@ -13,9 +13,9 @@
 </head>
 <body>
   <header class="topbar">
-    <a href="/" class="brand"><span class="brand-mark">S</span>Skipwise</a>
-    <span class="tagline">Paste a goal, see the bridge.</span>
-    {% block topbar %}{% endblock %}
+    <a href="/" class="brand"><span class="brand-mark" aria-hidden="true">S</span>Skipwise</a>
+    {% block crumbs %}{% endblock %}
+    <span class="topbar-spacer"></span>
     {% if agent %}{% include "partials/_agent.html" %}{% endif %}
   </header>
   <main class="page">

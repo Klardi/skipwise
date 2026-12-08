@@ -1,0 +1,174 @@
+{% from "partials/_macros.html" import post, oob_attr, level_name %}
+{# The analysis panel (D20): three analysts, what each found, and the reviewer's checks.
+   Every part says who answered: the AI, or the rules (with the AI's failure). #}
+{% set panel = view.panel %}
+{% set rerun = "/profiles/%d/analysis"|format(view.id) %}
+<section id="analysis" class="section" aria-labelledby="analysis-title"{{ oob_attr(oob) }}>
+  <div class="section-head">
+    <div>
+      <div class="section-title"><span class="section-step">3</span><h2 id="analysis-title">The analysis</h2></div>
+      <p class="section-sub">Three analysts read your goal and profile from different angles; the rules check every claim.</p>
+    </div>
+    {% if view.profile.goal %}
+    <form method="post" action="{{ rerun }}" hx-post="{{ rerun }}" hx-swap="none" hx-indicator="#analysis-busy" hx-disabled-elt="find button" class="section-actions">
+      <span id="analysis-busy" class="htmx-indicator busy-line"><span class="spinner" aria-hidden="true"></span>Analysing…</span>
+      <button type="submit" class="btn btn-secondary btn-sm">↻ Run the analysis again</button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if not panel %}
+  <div class="empty-state">
+    <span class="empty-state-icon" aria-hidden="true">◎</span>
+    <h3>{{ "Run the analysis for this goal" if view.profile.goal else "No goal yet" }}</h3>
+    <p>{{ "This goal was set before the analysis panel existed. Run it to see what the analysts understood." if view.profile.goal else "Set a goal above: the analysts will read it, judge what transfers from your skills, and plan the path." }}</p>
+  </div>
+  {% else %}
+  {% set u = panel.understanding.finding %}
+  {% set review = panel.review %}
+  {% set in_path = (view.analysis.gaps|map(attribute="skill_id")|list + view.analysis.met|map(attribute="skill_id")|list) if view.analysis else [] %}
+  {% set met_ids = view.analysis.met|map(attribute="skill_id")|list if view.analysis else [] %}
+  <div class="card analysis-card">
+    {% if view.panel_stale %}
+    <div class="stale" role="status">
+      <span>Your skills changed since this analysis. Transfer and the plan may be out of date.</span>
+      <form method="post" action="{{ rerun }}" hx-post="{{ rerun }}" hx-swap="none" hx-indicator="#analysis-busy" hx-disabled-elt="find button">
+        <button type="submit" class="btn btn-sm">Update the analysis</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="panel-head">
+      <div class="understood">
+        <span class="understood-label">What we understood</span>
+        <p>{{ u.summary }}</p>
+        <div class="chips">
+          <span class="tag">{{ view.profile.goal.kind.value|capitalize }} goal</span>
+          {% if u.seniority.value != "unstated" %}<span class="tag tag-accent">{{ u.seniority.value|capitalize }} level</span>{% endif %}
+          {% if u.domain %}<span class="tag">{{ u.domain }}</span>{% endif %}
+          <span class="tag">{{ u.by_priority(Priority.MUST)|length }} must-have{{ "s" if u.by_priority(Priority.MUST)|length != 1 }}</span>
+          {% if u.from_example %}<span class="tag tag-warn">Example: {{ u.from_example }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="confidence" title="Starts at 100; each disagreement, warning and analyst nobody cross-checked lowers it.">
+        <div class="confidence-top"><span>Confidence · {{ review.label }}</span><strong>{{ review.confidence }}%</strong></div>
+        <div class="meter meter-{{ review.label }}" role="meter" aria-valuenow="{{ review.confidence }}" aria-valuemin="0" aria-valuemax="100" aria-label="Confidence"><span style="width: {{ review.confidence }}%"></span></div>
+        <span class="muted xs">{{ panel.ai_count }}/3 by AI · {{ review.count(Verdict.AGREE) }} agree · {{ review.count(Verdict.DISAGREE) }} disagree · {{ review.count(Verdict.WARN) }} warnings</span>
+      </div>
+    </div>
+
+    <div class="agents">
+      {% for name, method, run in panel.runs %}
+      <article class="agent-card{% if run.source.value == 'rules' %} is-rules{% endif %}">
+        <div class="agent-card-head">
+          <h3>{{ name }}</h3>
+          <span class="badge badge-{{ run.source.value }}">{{ "AI" if run.source.value == "llm" else "Rules" }}</span>
+        </div>
+        <span class="method">{{ method }}</span>
+        <span class="reason">{{ run.reason }}</span>
+      </article>
+      {% endfor %}
+    </div>
+
+    <div class="tabs">
+      <div class="tab-list" role="tablist" aria-label="Analysis details">
+        <label><input type="radio" name="analysis-tab" id="tab-read" checked>Requirements <span class="tab-count">{{ u.skills|length }}</span></label>
+        <label><input type="radio" name="analysis-tab" id="tab-transfer">What transfers <span class="tab-count">{{ panel.transfer.finding.carries|length }}</span></label>
+        <label><input type="radio" name="analysis-tab" id="tab-plan">The plan <span class="tab-count">{{ panel.strategy.finding.milestones|length }}</span></label>
+        <label><input type="radio" name="analysis-tab" id="tab-review">Review <span class="tab-count">{{ review.checks|length }}</span></label>
+      </div>
+
+      <div class="tab-panel tab-read">
+        <div class="req-groups">
+          {% for priority, title, empty in [(Priority.MUST, "Must-haves", "None found."), (Priority.NICE, "Bonuses", "No bonuses mentioned."), (Priority.LEAVING, "Not needed", "Nothing ruled out.")] %}
+          <div class="req-group">
+            <h4>{{ title }} <span class="count">{{ u.by_priority(priority)|length }}</span></h4>
+            {% for s in u.by_priority(priority) %}
+            <div class="req{% if priority == Priority.LEAVING %} req-leaving{% endif %}">
+              <div class="req-top">
+                <strong>{{ s.name }}</strong>
+                {% if priority == Priority.MUST and s.skill_id in met_ids %}<span class="tag tag-good">you have it</span>
+                {% elif priority != Priority.LEAVING %}<span class="tag">{{ level_name(s.level) }}</span>{% endif %}
+              </div>
+              {% if s.evidence %}<q>{{ s.evidence }}</q>{% endif %}
+              <span class="{{ 'quote-ok' if s.quoted else 'quote-inferred' }}">{{ "✓ in your words" if s.quoted else ("~ inferred" if not s.evidence else "! quote not found") }}</span>
+              {% if s.reason %}<span class="why">{{ s.reason }}</span>{% endif %}
+              {% if priority == Priority.NICE %}
+                {% if s.skill_id in in_path %}<span class="tag tag-accent">in your path</span>
+                {% else %}
+                <form {{ post("/profiles/%d/gaps"|format(view.id)) }}>
+                  <input type="hidden" name="skill_id" value="{{ s.skill_id }}"><input type="hidden" name="level" value="{{ s.level }}">
+                  <button type="submit" class="link-btn">+ Add to my path</button>
+                </form>
+                {% endif %}
+              {% endif %}
+            </div>
+            {% else %}<p class="empty">{{ empty }}</p>{% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+        {% if u.dropped %}<p class="muted xs">Not in the skill graph, so left out: {{ u.dropped|join(", ") }}.</p>{% endif %}
+      </div>
+
+      <div class="tab-panel tab-transfer">
+        {% set t = panel.transfer.finding %}
+        {% if t.carries %}
+        <div class="carries">
+          {% for c in t.carries %}
+          <div class="carry">
+            <div class="carry-pair">{{ c.known }} <span class="arrow" aria-label="carries over to">→</span> {{ c.target }}
+              <span class="strength strength-{{ c.strength.value }}">{{ c.strength.value }}</span></div>
+            <div class="carry-body">
+              <span>{{ c.carries }}</span>
+              {% if c.does_not %}<span class="trap">Doesn't carry: {{ c.does_not }}</span>{% endif %}
+              <span class="xs {{ 'good' if c.curated else 'subtle' }}">{{ "✓ The skill graph agrees: the hours count it." if c.curated else "The AI's view only: the hours don't count it." }}</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="empty">Nothing you know carries over to this path{% if not view.profile.skills %}: add your skills first{% endif %}.</p>
+        {% endif %}
+        {% if t.habits %}
+        <div class="stack"><h4 class="sub-h">Habits to leave behind</h4><ul class="risks">{% for h in t.habits %}<li>{{ h }}</li>{% endfor %}</ul></div>
+        {% endif %}
+      </div>
+
+      <div class="tab-panel tab-plan">
+        {% set st = panel.strategy.finding %}
+        {% if st.start_id %}
+        <p class="start-here"><strong>Start with {{ graph.get(st.start_id).name }}</strong> <span>{{ st.start_reason }}</span></p>
+        {% endif %}
+        {% if st.milestones %}
+        <ol class="milestones">
+          {% for m in st.milestones %}
+          <li class="milestone">
+            <div class="milestone-top"><b>{{ loop.index }}</b><span class="muted xs">{{ m.hours }} h</span></div>
+            <h4>{{ m.title }}</h4>
+            <div class="chips">{% for sid in m.skill_ids if sid in graph %}<span class="chip"><small>{{ "✓" if sid in view.steps|selectattr("done")|map(attribute="step.skill_id")|list else "○" }}</small>{{ graph.get(sid).name }}</span>{% endfor %}</div>
+            <p>{{ m.outcome }}</p>
+          </li>
+          {% endfor %}
+        </ol>
+        {% else %}<p class="empty">Nothing to plan: your path is empty.</p>{% endif %}
+        {% if st.risks %}<div class="stack"><h4 class="sub-h">Risks</h4><ul class="risks">{% for r in st.risks %}<li>{{ r }}</li>{% endfor %}</ul></div>{% endif %}
+      </div>
+
+      <div class="tab-panel tab-review">
+        <p class="muted small">The reviewer is rules, not AI: it checks quotes against your text, transfer claims against the skill graph, and the plan's first step against prerequisites.</p>
+        {% if review.checks %}
+        <ul class="checks">
+          {% for c in review.ordered %}
+          <li class="check check-{{ c.verdict.value }}">
+            <span class="check-icon" aria-label="{{ c.verdict.value }}">{{ {"agree": "✓", "note": "i", "warn": "!", "disagree": "≠"}[c.verdict.value] }}</span>
+            <span>{{ c.text }}</span>
+            <span class="check-agent">{{ c.agent }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}<p class="empty">Nothing to check: the rules answered for every analyst, so there is no second opinion to compare.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</section>

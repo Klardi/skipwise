@@ -15,6 +15,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlmodel import Session
 
+from skipwise.agent.findings import Priority
+from skipwise.agent.panel import Verdict
 from skipwise.db import repository as repo
 from skipwise.domain.goals import Goal, GoalKind
 from skipwise.domain.levels import SkillLevel
@@ -35,6 +37,8 @@ from skipwise.web.forms import (
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 templates.env.globals["SkillLevel"] = SkillLevel
 templates.env.globals["GoalKind"] = GoalKind
+templates.env.globals["Priority"] = Priority
+templates.env.globals["Verdict"] = Verdict
 templates.env.filters["day"] = lambda d: f"{d.day} {d:%b %Y}" if isinstance(d, date) else d
 
 logger = logging.getLogger(__name__)
@@ -217,6 +221,15 @@ def set_goal(
 ) -> Response:
     planner.set_goal(session, kb, profile_id, Goal(kind=form.kind, text=form.text), llm)
     return _respond(request, session, kb, profile_id, "goal", goal_changed=True)
+
+
+@router.post("/profiles/{profile_id}/analysis")
+def reanalyze(
+    request: Request, profile_id: int, session: SessionDep, kb: KnowledgeDep, llm: LlmDep
+) -> Response:
+    """Run the analysis panel again for the current goal (D20)."""
+    planner.reanalyze(session, kb, profile_id, llm)
+    return _respond(request, session, kb, profile_id, "analysis")
 
 
 @router.post("/profiles/{profile_id}/gaps")

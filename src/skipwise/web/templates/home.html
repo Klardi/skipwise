@@ -1,43 +1,65 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="home">
-  <section class="hero">
-    <h1>From the stack you know to the one you want.</h1>
-    <p class="lead">Add the skills you have, paste a goal (a job post, a project idea, or "move to Go"), and Skipwise shows what transfers, what is missing, and the shortest honest path in hours.</p>
+<section class="hero">
+  <p class="eyebrow">Go beyond your stack</p>
+  <h1>From the stack you know to the one you want.</h1>
+  <p class="lead">Add the skills you have and paste a goal: a job post, a project idea, or “move to Go”. Three AI analysts read it, a rule-based reviewer checks them, and you get what transfers, what's missing, and a path you can start in your coding agent today.</p>
+  <div class="hero-actions">
+    <a href="#new-profile" class="btn btn-lg">Create a profile</a>
+    <form method="post" action="/demo"><button type="submit" class="btn btn-secondary btn-lg">Try the demo profiles</button></form>
+  </div>
+</section>
+
+<ol class="how" aria-label="How it works">
+  <li><b>1</b><strong>Your skills</strong><span>What you know, from Aware to Expert.</span></li>
+  <li><b>2</b><strong>Your goal</strong><span>Free text. Role, project or stack.</span></li>
+  <li><b>3</b><strong>The analysis</strong><span>Must-haves, transfer and a plan, checked.</span></li>
+  <li><b>4</b><strong>Your path</strong><span>Steps with hours and a build kit each.</span></li>
+</ol>
+
+<div class="home-grid">
+  <section class="card" aria-labelledby="profiles-title">
+    <div class="card-head">
+      <h2 class="card-title" id="profiles-title">Profiles</h2>
+      {% if profiles %}<span class="muted small">{{ profiles|length }} saved</span>{% endif %}
+    </div>
+    {% if profiles %}
+    <ul class="profile-list">
+      {% for p in profiles %}
+      <li>
+        <a href="/profiles/{{ p.id }}" class="profile-link">
+          <span class="avatar" aria-hidden="true">{{ p.display_name[:1]|upper }}</span>
+          <span>
+            <strong>{{ p.display_name }}</strong>
+            <small>{{ p.years_experience }} years{% if p.goal_kind %} · {{ p.goal_kind.value }} goal{% else %} · no goal yet{% endif %}</small>
+          </span>
+          <span class="chevron" aria-hidden="true">→</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty-state">
+      <span class="empty-state-icon" aria-hidden="true">✦</span>
+      <h3>No profiles yet</h3>
+      <p>Create one on the right, or load two fictional demo profiles to look around.</p>
+    </div>
+    {% endif %}
   </section>
 
-  <div class="home-grid">
-    <section class="card">
-      <h2 class="card-title">Profiles</h2>
-      {% if profiles %}
-      <ul class="profile-list">
-        {% for p in profiles %}
-        <li>
-          <a href="/profiles/{{ p.id }}" class="profile-link">
-            <span class="avatar">{{ p.display_name[:1]|upper }}</span>
-            <span>
-              <strong>{{ p.display_name }}</strong>
-              <small>{{ p.years_experience }} yrs{% if p.goal_kind %} · {{ p.goal_kind.value }} goal{% else %} · no goal yet{% endif %}</small>
-            </span>
-            <span class="chevron" aria-hidden="true">→</span>
-          </a>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="empty">No profiles yet. Create one, or load two fictional demo profiles.</p>
-      <form method="post" action="/demo"><button type="submit" class="btn btn-ghost">Load demo profiles</button></form>
-      {% endif %}
-    </section>
-
-    <section class="card">
-      <h2 class="card-title">New profile</h2>
-      <form method="post" action="/profiles" class="stack">
-        <label class="field">Name <input name="display_name" required maxlength="80" placeholder="e.g. JS/PHP developer"></label>
-        <label class="field">Years of experience <input name="years_experience" type="number" min="0" max="60" value="0" required></label>
-        <button type="submit" class="btn">Create profile</button>
-      </form>
-    </section>
-  </div>
+  <section class="card" id="new-profile" aria-labelledby="new-title">
+    <h2 class="card-title" id="new-title">New profile</h2>
+    <p class="card-sub">You'll add skills and a goal next.</p>
+    <form method="post" action="/profiles" class="stack">
+      <label class="field">Profile name
+        <input name="display_name" required maxlength="80" placeholder="e.g. Backend dev moving to Go">
+      </label>
+      <label class="field">Years of experience
+        <input name="years_experience" type="number" min="0" max="60" required placeholder="e.g. 6">
+        <span class="field-hint">Seasoned developers learn a new tool faster: estimates drop from 5 years.</span>
+      </label>
+      <button type="submit" class="btn">Create profile</button>
+    </form>
+  </section>
 </div>
 {% endblock %}

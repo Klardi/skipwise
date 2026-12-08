@@ -185,6 +185,18 @@ class FailureMode(StrEnum):
             FailureMode.NO_KEY: "Simulate no key",
         }[self]
 
+    @property
+    def description(self) -> str:
+        """What the user sees happen, for the simulator's menu."""
+        return {
+            FailureMode.OFF: "Calls go to the model when an API key is set.",
+            FailureMode.TIMEOUT: "The model takes too long and the call is cut off.",
+            FailureMode.API_ERROR: "The API answers with an error, like an overload.",
+            FailureMode.BAD_OUTPUT: "The model answers, but not in the required shape.",
+            FailureMode.REFUSAL: "The model declines to answer.",
+            FailureMode.NO_KEY: "No API key is configured.",
+        }[self]
+
 
 class SimulatedLlm(JsonLlm):
     """Fails on purpose, in the same shapes the real client produces.

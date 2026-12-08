@@ -1,0 +1,29 @@
+{% from "partials/_macros.html" import oob_attr %}
+{# The section nav: the user's journey in order, each step with a live summary. #}
+{% set p = view.profile %}
+{% set s = view.summary %}
+<aside id="nav" class="sidenav" aria-label="Sections"{{ oob_attr(oob) }}>
+  <ol>
+    <li><a class="nav-link{% if p.skills %} is-done{% endif %}" href="#skills">
+      <span class="nav-dot">{{ "✓" if p.skills else "1" }}</span><span class="nav-label">Profile</span>
+      <span class="nav-meta">{{ p.skills|length }} skill{{ "s" if p.skills|length != 1 }} · {{ p.years_experience }} yrs</span></a></li>
+    <li><a class="nav-link{% if p.goal %} is-done{% endif %}" href="#goal">
+      <span class="nav-dot">{{ "✓" if p.goal else "2" }}</span><span class="nav-label">Goal</span>
+      <span class="nav-meta">{{ (p.goal.kind.value|capitalize ~ " goal") if p.goal else "Not set yet" }}</span></a></li>
+    <li><a class="nav-link{% if view.panel and not view.panel_stale %} is-done{% elif view.panel_stale %} is-attention{% endif %}" href="#analysis">
+      <span class="nav-dot">{{ "!" if view.panel_stale else ("✓" if view.panel else "3") }}</span><span class="nav-label">Analysis</span>
+      <span class="nav-meta">{% if view.panel %}{{ view.panel.review.confidence }}% confidence · {{ view.analysis.gaps|length if view.analysis else 0 }} gaps{% else %}After you set a goal{% endif %}</span></a></li>
+    <li><a class="nav-link{% if s.total_steps and s.done_steps == s.total_steps %} is-done{% endif %}" href="#path">
+      <span class="nav-dot">{{ "✓" if s.total_steps and s.done_steps == s.total_steps else "4" }}</span><span class="nav-label">Path</span>
+      <span class="nav-meta">{% if s.total_steps %}{{ s.done_steps }}/{{ s.total_steps }} steps · {{ s.hours_left }} h left{% else %}No steps yet{% endif %}</span></a></li>
+    <li><a class="nav-link" href="#compare">
+      <span class="nav-dot">5</span><span class="nav-label">Compare</span>
+      <span class="nav-meta">{{ view.comparison|length }} goals side by side</span></a></li>
+  </ol>
+  {% if s.total_steps %}
+  <div class="sidenav-foot">
+    {% if s.next_step %}<span>Next up: <strong>{{ s.next_step.name }}</strong></span>{% endif %}
+    <a href="/profiles/{{ view.id }}/plan.md" download>⤓ Export the plan (Markdown)</a>
+  </div>
+  {% endif %}
+</aside>

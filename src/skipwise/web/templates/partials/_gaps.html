@@ -1,9 +1,13 @@
 {% from "partials/_macros.html" import post, oob_attr, helps, level_name %}
-<section id="gaps" class="card"{{ oob_attr(oob) }}>
-  <div class="card-head">
-    <h2 class="card-title"><span class="num">3</span> Gap analysis</h2>
+<section id="gaps" class="section" aria-labelledby="gaps-title"{{ oob_attr(oob) }}>
+  <div class="section-head">
+    <div>
+      <div class="section-title"><span class="section-step">3b</span><h2 id="gaps-title">Your gaps</h2></div>
+      <p class="section-sub">What the goal needs that you don't have yet, grouped by how much you can lean on.</p>
+    </div>
     {% if view.analysis %}<span class="muted small">{{ view.analysis.gaps|length }} to learn · {{ view.analysis.met|length }} already there</span>{% endif %}
   </div>
+  <div class="card gaps-card">
   {% if not view.analysis %}
     <p class="empty">Your gaps appear here once you set a goal.</p>
   {% else %}
@@ -13,10 +17,11 @@
       {% for m in view.analysis.met %}<span class="chip chip-ok">✓ {{ m.name }} <small>{{ m.current_level.label }}</small></span>{% endfor %}
     </div>
     {% endif %}
-
-    {% set titles = {"missing": ("Missing", "Starting from zero, nothing to lean on."), "partial": ("Partly there", "You have some of it already."), "head-start": ("Head start", "Something you know transfers.")} %}
+    {% set titles = {"missing": ("Starting from zero", "Nothing you know leads into these."), "partial": ("Partly there", "You have some of it already."), "head-start": ("Head start", "Something you know transfers.")} %}
+    {% set origins = {"goal": "from your goal", "added": "added by you", "prerequisite": "foundation"} %}
+    {% if view.analysis.gaps %}
     <div class="gap-groups">
-    {% for group, gaps in view.analysis.grouped().items() %}
+    {% for group, gaps in view.analysis.grouped().items() if gaps %}
       <div class="gap-group gap-group-{{ group.value }}">
         <h3>{{ titles[group.value][0] }} <span class="count">{{ gaps|length }}</span></h3>
         <p class="group-sub">{{ titles[group.value][1] }}</p>
@@ -25,21 +30,21 @@
           <header>
             <strong>{{ g.name }}</strong>
             <form {{ post("/profiles/%d/gaps/%d/remove"|format(view.id, g.skill_id)) }}>
-              <button type="submit" class="icon-btn" aria-label="Remove {{ g.name }} from gaps" title="Not needed">×</button>
+              <button type="submit" class="btn-icon" aria-label="Remove {{ g.name }} from gaps" title="Not needed for me">×</button>
             </form>
           </header>
           <div class="levels"><span>{{ g.current_level.label }}</span> → <span class="to">{{ level_name(g.target_level) }}</span>
-            <span class="tag tag-{{ g.origin.value }}">{{ g.origin.value }}</span></div>
-          <p class="why">{{ g.reason }}</p>
+            <span class="tag">{{ origins[g.origin.value] }}</span></div>
+          {% if g.reason %}<p class="why">{{ g.reason }}</p>{% endif %}
           {{ helps(g.transfer) }}
         </article>
-        {% else %}
-        <p class="group-empty">None</p>
         {% endfor %}
       </div>
     {% endfor %}
     </div>
-
+    {% else %}
+    <p class="empty">No gaps: you already meet every requirement of this goal.</p>
+    {% endif %}
     <div class="gap-tools">
       {% if view.removed %}
       <div class="removed">
@@ -52,13 +57,14 @@
         {% endfor %}
       </div>
       {% endif %}
-      <form class="search" method="get" action="/profiles/{{ view.id }}" role="search">
-        <input type="search" name="gq" placeholder="Add a skill the goal didn't mention…" autocomplete="off"
-               aria-label="Search skills to add to gaps"
+      <form class="search gap-search" method="get" action="/profiles/{{ view.id }}" role="search">
+        <label class="sr-only" for="gap-q">Search skills to add to your gaps</label>
+        <input id="gap-q" type="search" name="gq" placeholder="Add a skill the goal didn't mention…" autocomplete="off"
                hx-get="/profiles/{{ view.id }}/search?for=gaps" hx-trigger="input changed delay:150ms, search"
                hx-target="#gap-results" hx-swap="innerHTML">
+        <div id="gap-results" class="results">{% if gap_results %}{% with results=gap_results, target="gaps", known=gap_known, query=gap_query %}{% include "partials/_search_results.html" %}{% endwith %}{% endif %}</div>
       </form>
-      <div id="gap-results" class="results">{% if gap_results %}{% with results=gap_results, target="gaps", known=gap_known, query=gap_query %}{% include "partials/_search_results.html" %}{% endwith %}{% endif %}</div>
     </div>
   {% endif %}
+  </div>
 </section>
