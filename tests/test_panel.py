@@ -14,6 +14,7 @@ from skipwise.agent.llm import FailureMode, JsonLlm, RawCompletion, SimulatedLlm
 from skipwise.agent.panel import Verdict, reconcile
 from skipwise.agent.rules import read_seniority, understand_by_rules
 from skipwise.db.repository import create_tables, make_engine
+from skipwise.db.tables import GoalAnalysisRow
 from skipwise.domain.gaps import GapAdjustments, analyze_gaps
 from skipwise.domain.goals import Goal, GoalKind, GoalSource
 from skipwise.domain.path import build_path
@@ -339,7 +340,7 @@ def session() -> Iterator[Session]:
         yield s
 
 
-def test_set_goal_stores_the_panel_and_a_skill_change_marks_it_stale(
+def test_set_goal_stores_the_panel_and_a_gap_edit_marks_it_stale(
     session: Session, kb: Knowledge
 ) -> None:
     pid = planner.create_profile(session, PHP_DEV, kb)
@@ -347,15 +348,30 @@ def test_set_goal_stores_the_panel_and_a_skill_change_marks_it_stale(
     view = planner.get_view(session, kb, pid)
     assert view.panel is not None
     assert (view.panel.ai_count, view.panel_stale) == (3, False)
-    planner.set_skill(session, kb, pid, PYTHON, 2)
+    first = view.steps[0].step.skill_id
+    planner.mark_step(session, kb, pid, first, done=True)  # progress is not a reason
+    assert not planner.get_view(session, kb, pid).panel_stale
+    planner.add_gap(session, kb, pid, REDIS, 3)
     assert planner.get_view(session, kb, pid).panel_stale
     planner.reanalyze(session, kb, pid, None)
     view = planner.get_view(session, kb, pid)
     assert view.panel is not None
     assert (view.panel.ai_count, view.panel_stale) == (0, False)
+    assert REDIS in view.panel.scope
 
 
 def test_reanalyze_without_a_goal_is_refused(session: Session, kb: Knowledge) -> None:
     pid = planner.create_profile(session, PHP_DEV, kb)
     with pytest.raises(planner.NoGoalError):
         planner.reanalyze(session, kb, pid, None)
+
+
+def test_an_outdated_stored_report_is_ignored_not_fatal(session: Session, kb: Knowledge) -> None:
+    pid = planner.create_profile(session, PHP_DEV, kb)
+    planner.set_goal(session, kb, pid, job())
+    row = session.get(GoalAnalysisRow, pid)
+    assert row is not None
+    row.report = {"from": "an older version"}
+    session.add(row)
+    session.commit()
+    assert planner.get_view(session, kb, pid).panel is None

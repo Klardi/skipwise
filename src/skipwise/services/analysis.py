@@ -17,11 +17,11 @@ from skipwise.agent.panel import (
     Review,
     Verdict,
     confidence,
-    profile_key,
     reconcile,
     review_strategy,
     review_transfer,
     review_understanding,
+    scope_of,
 )
 from skipwise.agent.rules import understand_by_rules
 from skipwise.domain.gaps import GapAdjustments, analyze_gaps
@@ -78,5 +78,5 @@ def analyze(
         transfer=transfer,
         strategy=strategy,
         review=Review(checks=tuple(checks), confidence=confidence(checks, rules_only)),
-        profile_key=profile_key(profile),
+        scope=scope_of(analysis),
     )

@@ -73,7 +73,7 @@ class ProfileView(BaseModel):
     earlier: frozenset[SkillId]  # finished steps an earlier goal needed, not this one
     kits: dict[SkillId, KitResult]  # stored build kits that still fit their step
     panel: PanelReport | None  # the analysis panel's report for the current goal (D20)
-    panel_stale: bool  # the skills changed since that report was made
+    panel_stale: bool  # the gaps changed since that report was made
     blockers: dict[SkillId, tuple[str, ...]]
     summary: ProgressSummary
     readiness: Readiness | None
@@ -273,7 +273,7 @@ def get_view(
         earlier=earlier,
         kits=_fitting_kits(repo.get_kits(session, profile_id), steps),
         panel=panel,
-        panel_stale=panel is not None and panel.is_stale(profile),
+        panel_stale=panel is not None and analyzed is not None and panel.is_stale(analyzed[1]),
         blockers=_blockers(steps),
         summary=summarize(relevant),
         readiness=readiness,

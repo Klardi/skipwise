@@ -20,14 +20,11 @@ from skipwise.agent.findings import (
     Understanding,
     UnderstandingRun,
 )
-from skipwise.domain.gaps import join_names
+from skipwise.domain.gaps import GapAnalysis, join_names
 from skipwise.domain.goals import Goal, GoalKind, GoalReading
 from skipwise.domain.levels import SkillLevel
 from skipwise.domain.path import PathStep
-from skipwise.domain.profile import SkillProfile
 from skipwise.domain.skills import SkillId
-
-type ProfileKey = tuple[tuple[SkillId, int], ...]
 
 PENALTY = {"disagree": 15, "warn": 8}
 RULES_ONLY_PENALTY = 10
@@ -80,7 +77,7 @@ class PanelReport(BaseModel):
     transfer: TransferRun
     strategy: StrategyRun
     review: Review
-    profile_key: ProfileKey
+    scope: tuple[SkillId, ...]  # the skills the goal covered: gaps and met requirements
 
     @property
     def runs(self) -> tuple[tuple[str, str, UnderstandingRun | TransferRun | StrategyRun], ...]:
@@ -102,13 +99,15 @@ class PanelReport(BaseModel):
             return reading.model_copy(update={"fallback_reason": run.reason})
         return reading
 
-    def is_stale(self, profile: SkillProfile) -> bool:
-        """The skills changed since the analysis, so transfer and plan may be out of date."""
-        return self.profile_key != profile_key(profile)
+    def is_stale(self, analysis: GapAnalysis) -> bool:
+        """The gaps changed since the analysis (a skill added, removed or now required), so
+        transfer and the plan may be out of date. Ticking a step or raising a level that
+        turns a gap into a met requirement does not count."""
+        return self.scope != scope_of(analysis)
 
 
-def profile_key(profile: SkillProfile) -> ProfileKey:
-    return tuple(sorted((k.skill_id, k.level) for k in profile.skills))
+def scope_of(analysis: GapAnalysis) -> tuple[SkillId, ...]:
+    return tuple(sorted({g.skill_id for g in analysis.gaps} | {m.skill_id for m in analysis.met}))
 
 
 def confidence(checks: list[Check], rules_only: int) -> int:

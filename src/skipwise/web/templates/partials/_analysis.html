@@ -31,7 +31,7 @@
   <div class="card analysis-card">
     {% if view.panel_stale %}
     <div class="stale" role="status">
-      <span>Your skills changed since this analysis. Transfer and the plan may be out of date.</span>
+      <span>Your gaps changed since this analysis. Transfer and the plan may be out of date.</span>
       <form method="post" action="{{ rerun }}" hx-post="{{ rerun }}" hx-swap="none" hx-indicator="#analysis-busy" hx-disabled-elt="find button">
         <button type="submit" class="btn btn-sm">Update the analysis</button>
       </form>

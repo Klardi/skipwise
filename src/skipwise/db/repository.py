@@ -1,8 +1,9 @@
 """Load and save domain models. Rows never leave this module; callers commit the session."""
 
+import logging
 from collections.abc import Mapping, Sequence
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy import Engine, event, inspect, text
 from sqlalchemy.engine.interfaces import DBAPIConnection
 from sqlalchemy.pool import StaticPool
@@ -27,6 +28,9 @@ from skipwise.domain.progress import PathChange, TrackedStep
 from skipwise.domain.skills import SkillId
 
 type ProfileId = int
+
+
+logger = logging.getLogger(__name__)
 
 
 class ProfileNotFoundError(LookupError):
@@ -270,7 +274,11 @@ def get_panel(session: Session, profile_id: ProfileId, goal: Goal) -> PanelRepor
     row = session.get(GoalAnalysisRow, profile_id)
     if row is None or (row.goal_kind, row.goal_text) != (goal.kind.value, goal.text):
         return None
-    return PanelReport.model_validate(row.report)
+    try:
+        return PanelReport.model_validate(row.report)
+    except ValidationError:  # written by an older version: run the analysis again
+        logger.warning("stored analysis for profile %s is outdated; ignoring it", profile_id)
+        return None
 
 
 def save_panel(session: Session, profile_id: ProfileId, goal: Goal, report: PanelReport) -> None:
