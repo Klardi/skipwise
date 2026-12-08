@@ -12,7 +12,6 @@ from pydantic import BaseModel, SecretStr
 from sqlmodel import Session
 
 from skipwise.agent.fallback import PLACEHOLDERS, fallback_kit
-from skipwise.agent.goals import ExtractedSkill, GoalExtraction, read_goal_with_llm, to_requirements
 from skipwise.agent.kits import brief_for, write_kit
 from skipwise.agent.llm import (
     AnthropicLlm,
@@ -27,7 +26,7 @@ from skipwise.agent.llm import (
 )
 from skipwise.agent.schemas import KitSource
 from skipwise.db.repository import create_tables, make_engine
-from skipwise.domain.goals import Goal, GoalKind, GoalSource
+from skipwise.domain.goals import Goal, GoalKind
 from skipwise.domain.levels import SkillLevel
 from skipwise.domain.path import PathStep
 from skipwise.domain.profile import KnownSkill, SkillProfile
@@ -199,48 +198,7 @@ def test_connect_without_a_key_or_when_disabled_says_why() -> None:
         assert caught.value.kind is kind
 
 
-# ---------- goal reading ----------
-
 GOAL = Goal(kind=GoalKind.ROLE, text="Backend role: Python and FastAPI services.")
-
-
-def test_the_llm_reading_keeps_only_skills_in_the_graph(kb: Knowledge) -> None:
-    llm = FakeLlm(
-        ok(
-            {
-                "skills": [
-                    {"name": "python", "level": 3, "reason": "Main language"},
-                    {"name": "FastAPI", "level": 3, "reason": "Named in the post"},
-                    {"name": "Quantum Blockchain", "level": 5, "reason": "made up"},
-                ]
-            }
-        )
-    )
-    reading = read_goal_with_llm(GOAL, kb.graph, kb.catalog, llm)
-    assert reading.source is GoalSource.LLM
-    assert {r.skill_id for r in reading.requirements} == {PYTHON, FASTAPI}
-    assert "Dropped 1" in reading.note
-    assert "Quantum Blockchain" in reading.note
-    assert reading.fallback_reason is None
-
-
-def test_a_reading_with_no_known_skill_falls_back_to_the_matcher(kb: Knowledge) -> None:
-    llm = FakeLlm(ok({"skills": [{"name": "Telepathy", "level": 2, "reason": "x"}]}))
-    reading = read_goal_with_llm(GOAL, kb.graph, kb.catalog, llm)
-    assert reading.source is GoalSource.MATCHED
-    assert reading.fallback_reason is not None
-    assert "none of the skills" in reading.fallback_reason
-
-
-@pytest.mark.parametrize("mode", [m for m in FailureMode if m is not FailureMode.OFF])
-def test_every_simulated_failure_falls_back_with_its_reason(
-    kb: Knowledge, mode: FailureMode
-) -> None:
-    reading = read_goal_with_llm(GOAL, kb.graph, kb.catalog, SimulatedLlm(mode, MODEL, 20))
-    assert reading.source in {GoalSource.MATCHED, GoalSource.PRESET}
-    assert reading.requirements
-    assert reading.fallback_reason is not None
-    assert reading.fallback_reason.startswith("AI unavailable")
 
 
 # ---------- build kits ----------
@@ -395,15 +353,3 @@ def test_templates_load_from_package_data(kb: Knowledge) -> None:
     assert Path(kb.templates.data.prompt).name  # loaded, non-empty
     assert kb.templates.category_for("PostgreSQL") == "database"  # through its root, SQL
     assert kb.templates.category_for("Jira") == "general"
-
-
-def test_llm_names_resolve_through_aliases_in_any_case(kb: Knowledge) -> None:
-    extraction = GoalExtraction(
-        skills=(
-            ExtractedSkill(name="Go", level=3, reason="the job"),
-            ExtractedSkill(name="react", level=2, reason="the front end"),
-        )
-    )
-    requirements, dropped = to_requirements(extraction, kb.graph, dict(kb.catalog.aliases))
-    names = {kb.graph.get(r.skill_id).name for r in requirements}
-    assert (names, dropped) == ({"Golang", "React.js"}, ())

@@ -76,3 +76,14 @@ class BuildKitRow(SQLModel, table=True):
     skill_id: int = Field(primary_key=True)
     result: dict[str, Any] = Field(sa_column=Column(JSON, nullable=False))
     created_at: datetime = Field(default_factory=_now)
+
+
+class GoalAnalysisRow(SQLModel, table=True):
+    """The analysis panel's report for a profile's goal (D20), and the goal it read."""
+
+    __tablename__ = "goal_analysis"
+
+    profile_id: int = Field(foreign_key="profile.id", primary_key=True)
+    goal_kind: str
+    goal_text: str
+    report: dict[str, Any] = Field(sa_column=Column(JSON, nullable=False))

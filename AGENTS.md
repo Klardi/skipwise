@@ -48,9 +48,9 @@ src/skipwise/
   domain/   pure functions and frozen Pydantic models: skill graph, profile, goals, gaps, path, progress
   data/     curated JSON shipped with the package (transfer pairs, fictional goal presets)
   db/       SQLModel tables and the repository (rows never leave it)
-  services/ use cases: the only place where domain logic meets storage (and later, the LLM)
+  services/ use cases: the only place where domain logic meets storage and the LLM (analysis.py runs the panel)
   web/      FastAPI routes, Jinja2 templates and partials, static CSS; HTMX from a CDN
-  agent/    LLM boundary (llm.ask), goal reading, build kits, template fallbacks, failure simulator
+  agent/    LLM boundary (llm.ask), the analysis panel (three analysts, rule fallbacks, reviewer), build kits, failure simulator
 tests/      domain tests need no database or network
 ```
 

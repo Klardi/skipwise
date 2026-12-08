@@ -29,11 +29,10 @@ Never put names, emails, local paths or other personal details in the entry.
 
 ```markdown
 ### DN. Title of the decision
-- **When:** day 1, 2, 3, 4 or 5 · **Area:** for example architecture, data, testing, tooling, interface, agent setup
 - **Context:** what problem or question you faced
 - **Options considered:** the alternatives you weighed, at least two
 - **Choice:** what you went with
 - **Why:** the reasons, including trade-offs you accepted
 - **Agent's role:** what you asked your coding agent to do here, and where you steered, corrected or overruled it
-- **Commits:** short hashes of the commits tagged `Decision: DN`, filled in as you go · **Looking back:** would you decide the same way? What would you change with more time?
+- **When:** day 1, 2, 3, 4 or 5 · **Area:** for example architecture, data, testing, tooling, interface, agent setup · **Commits:** short hashes of the commits tagged `Decision: DN`, filled in as you go · **Looking back:** would you decide the same way? What would you change with more time?
 ```

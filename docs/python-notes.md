@@ -83,3 +83,6 @@ One line per idiom that differs from JS or PHP, added in the commit that first u
 - `match mode: case FailureMode.TIMEOUT: ...` is structural pattern matching, closer to PHP 8's `match` than to `switch`: no fall-through.
 - `@typing.override` marks a method that overrides a parent's, like PHP 8.3's `#[\Override]`; mypy errors if the parent has no such method.
 - `string.Template("$skill").safe_substitute(values)` fills `$name` placeholders and leaves unknown ones alone, safer than `str.format` for text with braces.
+- `ThreadPoolExecutor().submit(fn, **kwargs)` returns a `Future`; `.result()` waits for it, like `await` on a `Promise`. Blocking I/O (an HTTP call) releases the GIL, so two LLM calls in threads really overlap, roughly `Promise.all`.
+- `rf"(?<![\w.]){re.escape(name)}(?!\w)"` is a raw f-string: no backslash escaping, plus interpolation. `re.escape` is PHP's `preg_quote`.
+- A subclass of a Pydantic model adds fields (`class TransferRun(AgentRun): finding: TransferView`), and validation covers the inherited ones too, unlike a plain PHP DTO subclass.

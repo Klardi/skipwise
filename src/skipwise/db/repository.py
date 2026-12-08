@@ -8,10 +8,12 @@ from sqlalchemy.engine.interfaces import DBAPIConnection
 from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, col, create_engine, delete, select
 
+from skipwise.agent.panel import PanelReport
 from skipwise.agent.schemas import KitResult
 from skipwise.db.tables import (
     BuildKitRow,
     GapEditRow,
+    GoalAnalysisRow,
     GoalReadingRow,
     PlanStepRow,
     ProfileRow,
@@ -260,4 +262,21 @@ def save_kit(session: Session, profile_id: ProfileId, skill_id: SkillId, kit: Ki
         profile_id=profile_id, skill_id=skill_id, result={}
     )
     row.result = kit.model_dump(mode="json")
+    session.add(row)
+
+
+def get_panel(session: Session, profile_id: ProfileId, goal: Goal) -> PanelReport | None:
+    """The stored panel report, but only if it was made for exactly this goal."""
+    row = session.get(GoalAnalysisRow, profile_id)
+    if row is None or (row.goal_kind, row.goal_text) != (goal.kind.value, goal.text):
+        return None
+    return PanelReport.model_validate(row.report)
+
+
+def save_panel(session: Session, profile_id: ProfileId, goal: Goal, report: PanelReport) -> None:
+    row = session.get(GoalAnalysisRow, profile_id) or GoalAnalysisRow(
+        profile_id=profile_id, goal_kind="", goal_text="", report={}
+    )
+    row.goal_kind, row.goal_text = goal.kind.value, goal.text
+    row.report = report.model_dump(mode="json")
     session.add(row)

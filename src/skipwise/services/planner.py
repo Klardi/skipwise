@@ -10,8 +10,8 @@ from typing import NamedTuple
 from pydantic import BaseModel, ConfigDict
 from sqlmodel import Session
 
-from skipwise.agent.goals import read_goal_with_llm
 from skipwise.agent.llm import JsonLlm
+from skipwise.agent.panel import PanelReport
 from skipwise.agent.schemas import KitResult
 from skipwise.db import repository as repo
 from skipwise.db.repository import ProfileId
@@ -40,6 +40,7 @@ from skipwise.domain.progress import (
 )
 from skipwise.domain.readiness import Readiness, assess
 from skipwise.domain.skills import Skill, SkillId
+from skipwise.services.analysis import analyze
 from skipwise.services.knowledge import Knowledge
 
 
@@ -71,6 +72,8 @@ class ProfileView(BaseModel):
     unlocked: frozenset[SkillId]
     earlier: frozenset[SkillId]  # finished steps an earlier goal needed, not this one
     kits: dict[SkillId, KitResult]  # stored build kits that still fit their step
+    panel: PanelReport | None  # the analysis panel's report for the current goal (D20)
+    panel_stale: bool  # the skills changed since that report was made
     blockers: dict[SkillId, tuple[str, ...]]
     summary: ProgressSummary
     readiness: Readiness | None
@@ -225,6 +228,7 @@ def get_view(
     )
     earlier = frozenset(t.step.skill_id for t in steps if t.done and t.step.skill_id not in needed)
     relevant = tuple(t for t in steps if t.step.skill_id not in earlier)
+    panel = repo.get_panel(session, profile_id, profile.goal) if profile.goal else None
     readiness = (
         assess(
             analyzed[1],
@@ -268,6 +272,8 @@ def get_view(
         unlocked=frozenset(t.step.skill_id for t in steps if is_unlocked(t.step, steps)),
         earlier=earlier,
         kits=_fitting_kits(repo.get_kits(session, profile_id), steps),
+        panel=panel,
+        panel_stale=panel is not None and panel.is_stale(profile),
         blockers=_blockers(steps),
         summary=summarize(relevant),
         readiness=readiness,
@@ -331,20 +337,33 @@ def set_goal(
     goal: Goal,
     llm: JsonLlm | None = None,
 ) -> None:
-    """Set the goal and read it: with the LLM when one is given (D17), else the matcher.
+    """Set the goal and have the panel analyse it (D20): with the AI when an LLM is given
+    (D17), with the rules alone otherwise.
 
-    The LLM call happens before anything is written, so no write waits on the network.
+    The analysts run before anything is written, so no write waits on the network.
     """
     profile = repo.get_profile(session, profile_id)
-    reading = (
-        read_goal_with_llm(goal, kb.graph, kb.catalog, llm)
-        if llm is not None
-        else read_goal(goal, kb.graph, kb.catalog)
-    )
+    report = analyze(goal, profile, repo.get_adjustments(session, profile_id), kb, llm)
     repo.save_profile(session, profile_id, profile.model_copy(update={"goal": goal}))
-    repo.save_goal_reading(session, profile_id, goal, reading)
+    repo.save_goal_reading(session, profile_id, goal, report.reading())
+    repo.save_panel(session, profile_id, goal, report)
     _replan(session, kb, profile_id)
     session.commit()
+
+
+def reanalyze(session: Session, kb: Knowledge, profile_id: ProfileId, llm: JsonLlm | None) -> None:
+    """Run the panel again for the current goal, for example after the skills changed."""
+    goal = repo.get_profile(session, profile_id).goal
+    if goal is None:
+        raise NoGoalError(profile_id)
+    set_goal(session, kb, profile_id, goal, llm)
+
+
+class NoGoalError(LookupError):
+    """The profile has no goal to analyse."""
+
+    def __init__(self, profile_id: ProfileId) -> None:
+        super().__init__(f"profile {profile_id} has no goal yet")
 
 
 def add_gap(
