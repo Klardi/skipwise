@@ -30,6 +30,12 @@ ten minutes in a browser on `make run`. A seed in a failing test id reproduces t
 | F9 | Failed rewrite after a good kit | AI kit stored, then a simulated timeout | Template shown with the reason; the AI kit is kept |
 | F10 | Every skill without the LLM | Template kit for all 100 skills | Complete kit, names the skill, no `$placeholder` left |
 | F11 | Secrets | Every client failure path | The API key never appears in logs |
+| F12 | Panel, every failure mode (`tests/test_panel.py`) | All three analysts fail | Each falls back to its rule-based analyst with "AI unavailable (...)"; path, plan and transfer still shown |
+| F13 | Made-up quote | The AI quotes words not in the goal | Skill demoted to a bonus; reviewer warns |
+| F14 | AI misses a named skill | Goal names AWS, AI leaves it out | Kept as a must-have; reviewer notes it |
+| F15 | Unknown names | AI names skills, pairs or steps outside the graph, profile or path | Dropped and listed; never reach the path |
+| F16 | Strategist picks a locked first step | Start builds on an open prerequisite | Reviewer disagrees; path order kept |
+| F17 | Parallel round | Transfer and strategy calls | Run in worker threads; no DB session crosses a thread |
 
 ## 3. Manual UI checks (browser)
 
@@ -49,7 +55,13 @@ Load the demo from the home page, then:
 | U10 | Export plan | `skipwise-plan.md` downloads: headline numbers, then every open step with project, prompt in a fence, checklist |
 | U11 | Turn JavaScript off and repeat U2, U3, U8 | Every form still works through redirects |
 | U12 | With `ANTHROPIC_API_KEY` set | Pill says "AI live"; goal reading badge "AI read it"; kits badge "AI · model" |
-| U13 | Narrow the window to phone width | Columns stack; nothing overflows |
+| U13 | Narrow the window to phone width (390 px) | Nav becomes a scrolling row; no horizontal overflow |
+| U14 | Paste a job post with "Nice to have:" bullets and "No PHP needed" | Must-haves, Bonuses and Not needed columns, each with its quote and "✓ in your words" |
+| U15 | "+ Add to my path" on a bonus | It joins the gaps and path; the analysis is marked out of date |
+| U16 | Tick a step | The analysis is *not* marked out of date |
+| U17 | Analysis tabs and the simulator popover | Tabs switch without JS; popover radios switch modes and toast |
+| U18 | Copy prompt in a build kit | Button shows "✓ Copied"; clipboard holds the prompt |
+| U19 | Dark and light system themes | Both readable; ring, badges and toasts use tokens |
 
 ## 4. Infrastructure checks
 

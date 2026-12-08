@@ -172,7 +172,7 @@ Entries are added with the `/decision` slash command (`.claude/skills/decision/S
 - **Choice:** a guided workspace: a sticky summary bar, a section nav (Profile, Goal, Analysis, Path, Compare) with live counts, sections in that order, and a token-based design system with light and dark themes, all in CSS with no build step.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: it reads in the order a user thinks (who am I, what do I want, what is missing, what do I do next), it keeps the path and the analysis visible together after an edit, and it works without JavaScript. Trade-off: a long page, so the nav and the sticky bar carry the navigation.
 - **Agent's role:** the agent ran the audit through a separate reviewer, proposed the options and rebuilt the templates and CSS, checking them in the browser.
-- **When:** day 4 · **Area:** interface · **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+- **When:** day 4 · **Area:** interface · **Commits:** `5b4544f` · **Looking back:** _to fill in at the end_
 
 ### D20. A panel of three AI analysts, checked by a rule-based reviewer
 - **Context:** one LLM call (or one matcher) decided the whole reading of a goal, and the user saw a list of skills without knowing what was understood about them or why.
@@ -180,7 +180,7 @@ Entries are added with the `/decision` slash command (`.claude/skills/decision/S
 - **Choice:** a requirements analyst (must-haves, nice-to-haves, seniority, quotes from the goal), a transfer analyst (which known skills really carry over, and how) and a path strategist (where to start, milestones, risks). The requirements analyst goes first, since the gaps and path are built from its reading; the other two then run in parallel in a thread pool on that path. Each has a deterministic fallback with its reason. A rule-based reviewer then checks their claims (quotes must appear in the goal, transfer claims against the curated pairs, order against prerequisites) and shows agreements, disagreements and a confidence score.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: different methods looking at the same input catch each other's mistakes, the reviewer makes hallucinated quotes and invented transfers visible instead of trusted, and three parallel calls cost about the wait of one. Trade-off: three LLM calls per goal instead of one.
 - **Agent's role:** a separate agent audited the analysis logic and found the bugs fixed in `b696fc2`. The agent built the panel with tests for every fallback and check, and changed "all three in parallel" to two rounds so the transfer analyst and strategist judge the real path; it told me so.
-- **When:** day 4 · **Area:** agent setup · **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+- **When:** day 4 · **Area:** agent setup · **Commits:** `1b1e46f`, `5b4544f`, `1565700`, `660f6b4` · **Looking back:** _to fill in at the end_
 
 ### D21. Inline hx-on one-liners are allowed for copying and selecting
 - **Context:** the rule says HTMX is the only JavaScript, but copying a build-kit prompt is the main thing a user does with it, and that needs a one-line clipboard call.
@@ -188,8 +188,10 @@ Entries are added with the `/decision` slash command (`.claude/skills/decision/S
 - **Choice:** inline `hx-on` one-liners for copy-to-clipboard and select-on-focus. No JavaScript files, no build step; everything still works without JavaScript.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: the copy button is the single highest-value interaction in the kit, and an `hx-on` attribute is an HTMX feature, not a second toolchain. Trade-off: a small, explicit exception to the HTMX-only rule.
 - **Agent's role:** the agent asked before bending the rule and kept every handler to one line.
-- **When:** day 4 · **Area:** interface · **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+- **When:** day 4 · **Area:** interface · **Commits:** `5b4544f` · **Looking back:** _to fill in at the end_
 
 ## Anything else
 
-Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
+- **Category parents become prerequisites.** `parent_id` in `skills.json` is a category, so Kubernetes pulls in DevOps and PostgreSQL pulls in SQL as steps. A data flag for umbrella skills would fix it.
+- **Readiness counts transfer and experience savings** (D13), so a profile with no matching skills can read above 0%. Transfer is one flat 40% cut; the transfer analyst's strengths are shown but don't change the hours yet.
+- **The live AI path ran only against a mocked HTTP transport** in this build; no API key was used.
