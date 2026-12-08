@@ -145,8 +145,10 @@ def effective_requirements(
         if r.skill_id not in adjustments.removed
     ]
     origins: dict[SkillId, GapOrigin] = {}
+    asked_why: dict[SkillId, str] = {}
     for req, origin in direct:
         origins.setdefault(req.skill_id, origin)
+        asked_why.setdefault(req.skill_id, req.reason)
 
     dependents: defaultdict[SkillId, list[str]] = defaultdict(list)
     prerequisites: list[SkillRequirement] = []
@@ -168,11 +170,11 @@ def effective_requirements(
     for merged in merge_requirements([req for req, _ in direct] + prerequisites):
         needed_for = tuple(sorted(dependents.get(merged.skill_id, ())))
         origin = origins[merged.skill_id]
-        req = (
-            merged.model_copy(update={"reason": f"Foundation for {join_names(needed_for)}."})
-            if origin is GapOrigin.PREREQUISITE
-            else merged
-        )
+        if origin is GapOrigin.PREREQUISITE:
+            reason = f"Foundation for {join_names(needed_for)}."
+        else:  # a higher prerequisite target may have won the merge, without a reason
+            reason = merged.reason or asked_why[merged.skill_id]
+        req = merged.model_copy(update={"reason": reason})
         effective.append(
             EffectiveRequirement(requirement=req, origin=origin, needed_for=needed_for)
         )

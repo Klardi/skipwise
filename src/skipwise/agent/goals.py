@@ -55,11 +55,12 @@ def to_requirements(
     extraction: GoalExtraction, graph: SkillGraph, aliases: dict[str, SkillId]
 ) -> tuple[tuple[SkillRequirement, ...], tuple[str, ...]]:
     """Requirements for names in the graph (or known aliases), and the names dropped."""
+    by_alias = {alias.casefold(): skill_id for alias, skill_id in aliases.items()}
     kept: list[SkillRequirement] = []
     dropped: list[str] = []
     for item in extraction.skills:
         skill = graph.find_by_name(item.name)
-        skill_id = skill.id if skill else aliases.get(item.name.strip().casefold())
+        skill_id = skill.id if skill else by_alias.get(item.name.strip().casefold())
         if skill_id is None:
             dropped.append(item.name)
             continue

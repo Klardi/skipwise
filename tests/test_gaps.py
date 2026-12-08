@@ -61,6 +61,16 @@ def test_direct_ask_keeps_its_origin_and_reason_on_a_tie(
     assert (python.origin, python.reason) == (GapOrigin.GOAL, "Asked.")
 
 
+def test_direct_ask_keeps_its_reason_when_a_higher_prerequisite_wins(
+    graph: SkillGraph, pairs: TransferPairs
+) -> None:
+    """FastAPI at 5 needs Python at 4; the goal asks for Python at only 2."""
+    goal = [req(FASTAPI, 5), SkillRequirement(skill_id=PYTHON, target_level=2, reason="Asked.")]
+    analysis = analyze_gaps({}, goal, NO_EDITS, graph, pairs)
+    python = next(g for g in analysis.gaps if g.skill_id == PYTHON)
+    assert (python.target_level, python.origin, python.reason) == (4, GapOrigin.GOAL, "Asked.")
+
+
 def test_skills_at_target_are_met_not_gaps(graph: SkillGraph, pairs: TransferPairs) -> None:
     analysis = analyze_gaps({PYTHON: 4, FASTAPI: 1}, [req(FASTAPI, 3)], NO_EDITS, graph, pairs)
     assert [m.name for m in analysis.met] == ["Python"]

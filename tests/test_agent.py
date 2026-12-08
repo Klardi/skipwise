@@ -12,7 +12,7 @@ from pydantic import BaseModel, SecretStr
 from sqlmodel import Session
 
 from skipwise.agent.fallback import PLACEHOLDERS, fallback_kit
-from skipwise.agent.goals import read_goal_with_llm
+from skipwise.agent.goals import ExtractedSkill, GoalExtraction, read_goal_with_llm, to_requirements
 from skipwise.agent.kits import brief_for, write_kit
 from skipwise.agent.llm import (
     AnthropicLlm,
@@ -395,3 +395,15 @@ def test_templates_load_from_package_data(kb: Knowledge) -> None:
     assert Path(kb.templates.data.prompt).name  # loaded, non-empty
     assert kb.templates.category_for("PostgreSQL") == "database"  # through its root, SQL
     assert kb.templates.category_for("Jira") == "general"
+
+
+def test_llm_names_resolve_through_aliases_in_any_case(kb: Knowledge) -> None:
+    extraction = GoalExtraction(
+        skills=(
+            ExtractedSkill(name="Go", level=3, reason="the job"),
+            ExtractedSkill(name="react", level=2, reason="the front end"),
+        )
+    )
+    requirements, dropped = to_requirements(extraction, kb.graph, dict(kb.catalog.aliases))
+    names = {kb.graph.get(r.skill_id).name for r in requirements}
+    assert (names, dropped) == ({"Golang", "React.js"}, ())

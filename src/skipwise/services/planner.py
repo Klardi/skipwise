@@ -185,7 +185,7 @@ def _preset_option(
         percent=readiness.percent,
         hours_left=readiness.hours_left,
         gap_count=len(analysis.gaps),
-        is_current=profile.goal is not None and profile.goal.text == preset.text,
+        is_current=profile.goal == preset.goal,
     )
 
 
