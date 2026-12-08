@@ -12,8 +12,10 @@ from pydantic import BaseModel, ConfigDict
 from sqlmodel import Session
 
 from skipwise.agent.fallback import fallback_kit
+from skipwise.agent.findings import AgentSource, Priority
 from skipwise.agent.kits import brief_for, write_kit
 from skipwise.agent.llm import JsonLlm
+from skipwise.agent.panel import PanelReport
 from skipwise.agent.schemas import KitResult, KitSource
 from skipwise.db import repository as repo
 from skipwise.db.repository import ProfileId
@@ -126,6 +128,39 @@ def _fence(text: str) -> str:
     return f"{ticks}text\n{text}\n{ticks}"
 
 
+def _panel_lines(panel: PanelReport, kb: Knowledge) -> list[str]:
+    """What the analysis panel understood, and the strategist's plan (D20)."""
+    understanding, plan = panel.understanding.finding, panel.strategy.finding
+    sources = ", ".join(
+        f"{name}: {'AI' if run.source is AgentSource.LLM else 'rules'}"
+        for name, _, run in panel.runs
+    )
+    lines = [
+        "## What the analysis understood",
+        "",
+        understanding.summary,
+        "",
+        f"*Confidence:* {panel.review.confidence}% ({panel.review.label}) · {sources}",
+        "",
+    ]
+    musts = [s.name for s in understanding.by_priority(Priority.MUST)]
+    nice = [s.name for s in understanding.by_priority(Priority.NICE)]
+    if musts:
+        lines.append(f"- **Must-haves:** {', '.join(musts)}")
+    if nice:
+        lines.append(f"- **Bonuses:** {', '.join(nice)}")
+    if plan.start_id is not None and plan.start_id in kb.graph:
+        lines.append(f"- **Start with {kb.graph.get(plan.start_id).name}:** {plan.start_reason}")
+    for number, milestone in enumerate(plan.milestones, start=1):
+        names = ", ".join(kb.graph.get(s).name for s in milestone.skill_ids if s in kb.graph)
+        lines.append(
+            f"- **Milestone {number}, {milestone.title}** ({milestone.hours} h): {names}. "
+            f"{milestone.outcome}"
+        )
+    lines += [f"- **Risk:** {risk}" for risk in plan.risks]
+    return [*lines, ""]
+
+
 def export_plan(
     session: Session, kb: Knowledge, profile_id: ProfileId, *, today: date | None = None
 ) -> str:
@@ -145,6 +180,8 @@ def export_plan(
             f"{r.saved_by_experience} h by {profile.years_experience} years of experience",
             "",
         ]
+    if view.panel:
+        lines += _panel_lines(view.panel, kb)
     lines += [
         "How to use it: take the steps in order. For each one, open your coding agent (for "
         "example Claude Code) in a fresh folder, paste the prompt, build in small steps, and "

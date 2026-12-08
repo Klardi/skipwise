@@ -338,6 +338,9 @@ def test_the_plan_export_covers_every_open_step_without_the_llm(
     assert "*Kit source:* template" in markdown  # the other steps
     assert markdown.count("````text") == len(view.steps)
     assert "- [ ] " in markdown
+    assert "## What the analysis understood" in markdown  # the panel's summary (D20)
+    assert "Requirements analyst: rules" in markdown
+    assert "- **Milestone 1," in markdown
 
 
 def test_the_export_fence_survives_backticks_in_a_prompt(
