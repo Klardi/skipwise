@@ -246,3 +246,11 @@ def test_running_the_analysis_without_a_goal_says_so(client: TestClient) -> None
     response = client.post(f"{page}/analysis")
     assert response.status_code == 400
     assert "Set a goal first" in response.text
+
+
+def test_loading_the_demo_twice_creates_no_duplicates(client: TestClient) -> None:
+    first = client.post("/demo").url.path
+    again = client.post("/demo").url.path
+    assert first == again
+    assert client.get("/").text.count("Demo: JS/PHP developer") == 1
+    assert "What we understood" in client.get(first).text  # the demo goal is analysed
