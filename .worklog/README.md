@@ -164,33 +164,33 @@ Entries are added with the `/decision` slash command (`.claude/skills/decision/S
 - **Context:** the 100 skills in `skills.json` (the organisers' simplified taxonomy) miss whole platforms: Shopify, Swift, Salesforce, Unity, Rust. **Options considered:** an extension file merged at load; editing `skills.json` directly.
 - **Choice:** `data/skills_extended.json`: several hundred skills, each with aliases, a kind, true prerequisites, related skills, a size and a short history, merged with `skills.json` and validated at startup.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: the organisers' file stays recognisable and judges can see exactly what was added. Trade-off: two files to keep consistent, checked by the loader.
-- **Agent's role:** a team of 8 research agents (one per area) built the data from web-checked sources and a verifier agent checked it for duplicates, invented entries and wrong prerequisites before the merge. · **When:** day 5 · **Area:** data · **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+- **Agent's role:** a team of 8 research agents (one per area) built the data from web-checked sources and a verifier agent checked it for duplicates, invented entries and wrong prerequisites before the merge. · **When:** day 5 · **Area:** data · **Commits:** c9f81e0 · **Looking back:** _to fill in at the end_
 ### D25. With no AI: role profiles, fuzzy matching and a copyable prompt
 - **Context:** without an API key the rules only understood goals that named skills, so "Shopify developer" gave nothing. **Options considered:** role profiles plus a copyable prompt; role profiles only; a bigger alias list only.
 - **Choice:** about 60 curated role profiles (core, common and bonus skills, job-post signals, how the role evolved); the rules score a goal against them and match skills and aliases; when the AI is off, the app offers a ready-made prompt to paste into any AI.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: a role is how people describe where they want to go, and the prompt means nobody is stuck without an answer. Trade-off: profiles are curated data that will age.
-- **Agent's role:** the agent proposed the options; the research team wrote the profiles. · **When:** day 5 · **Area:** agent setup, data · **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+- **Agent's role:** the agent proposed the options; the research team wrote the profiles. · **When:** day 5 · **Area:** agent setup, data · **Commits:** not built before submission: the role profiles were researched (see D26) but not wired in · **Looking back:** _to fill in at the end_
 ### D26. The knowledge base is built by a research team and checked by a verifier
 - **Context:** hundreds of skills and roles across every engineering area are too much for one pass to get right. **Options considered:** parallel area researchers with web checks plus a verifier; the same without the web.
 - **Choice:** 8 researchers in parallel, one per area, checking facts on the web, then one verifier over the combined output; its fixes are applied by code.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: separate areas keep each agent focused, and an independent verifier catches what a researcher would not see in its own work. Trade-off: more tokens.
-- **Agent's role:** the agent wrote the workflow and applied the verifier's fixes. · **When:** day 5 · **Area:** agent setup · **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+- **Agent's role:** the agent wrote the workflow and applied the verifier's fixes. · **When:** day 5 · **Area:** agent setup · **Commits:** c9f81e0 · **Looking back:** _to fill in at the end_
 ### D27. A landing page that answers before it asks
 - **Context:** the first page explained the mechanism and asked for a profile name before showing any value. **Options considered:** three concepts from separate designer agents (entrepreneur, UX, onboarding), scored by a judge; the judge's synthesis; its hero only.
 - **Choice:** the judge's synthesis: "Where can your stack take you next?", goal first, a live rules-only preview as you type (nothing saved, no AI cost), one-step start, journeys including "beyond your level", a build-kit spotlight and a live fallback demo.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: it was the clearest and most buildable concept, with the best ideas of the other two grafted on. Trade-off: more routes and templates to maintain.
-- **Agent's role:** three designer agents and a judge produced and scored the concepts; the agent built the synthesis. · **When:** day 5 · **Area:** interface · **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+- **Agent's role:** three designer agents and a judge produced and scored the concepts; the agent built the synthesis. · **When:** day 5 · **Area:** interface · **Commits:** b9777dd · **Looking back:** _to fill in at the end_
 ### D28. Stack playbooks make every prompt specific to its stack
 - **Context:** build-kit prompts were the same for every stack, and one taught Redis in PHP for a Python goal. **Options considered:** researched per-stack playbooks; a better generic prompt only.
 - **Choice:** a playbook per major language, framework and platform (scaffold commands, layout, run/test/lint tools, idioms, habits to drop from each other stack, rules for the coding agent, review checks), used by the AI kit prompt, the template kits and the no-AI prompt.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: a senior engineer's prompt names the exact tools and traps of the stack. Trade-off: commands change, so each playbook records the versions it was checked against.
-- **Agent's role:** a research team wrote the playbooks and a verifier checked commands and versions. · **When:** day 5 · **Area:** agent setup · **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+- **Agent's role:** a research team wrote the playbooks and a verifier checked commands and versions. · **When:** day 5 · **Area:** agent setup · **Commits:** not built before submission: the playbooks were researched and verified but not wired into the kits · **Looking back:** _to fill in at the end_
 
 ### D29. The landing preview becomes a live bridge map
 - **Context:** I found the first landing page too basic: not interactive, not easy to read at a glance. **Options considered:** a bridge map (your skills, glowing links for what carries over, the goal, the path as a road); a game-like skill tree; a developer-terminal look.
 - **Choice:** the bridge map, with an animated hero, one-click example goals that update in place, and skills you click to say "I know this" or "I don't", all with CSS and HTMX only.
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: it draws the product's one idea (what carries over) instead of describing it, and suits job posts as well as projects. Trade-off: more CSS to maintain; motion is turned off for people who ask for reduced motion.
-- **Agent's role:** the agent offered the three directions with sketches and built the chosen one. · **When:** day 5 · **Area:** interface · **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+- **Agent's role:** the agent offered the three directions with sketches and built the chosen one. · **When:** day 5 · **Area:** interface · **Commits:** 8cf891a, 5423eb0 · **Looking back:** _to fill in at the end_
 
 ## Anything else
 

@@ -8,7 +8,7 @@ Built for the Proxify "Go beyond your stack" hackathon ([brief](docs/brief.md)).
 
 ## Status
 
-Capabilities 1 to 4 work end to end in the browser, with no API key: profile, goal, gap analysis with add/remove, learning path, and progress with "what changed". The LLM features (capability 5) come next. Decisions and their reasons are in the [work log](.worklog/README.md).
+All five capabilities work end to end in the browser, with or without an API key. Decisions and their reasons are in the [work log](.worklog/README.md).
 
 ## Run it locally
 
@@ -22,14 +22,15 @@ make run       # http://127.0.0.1:8000, data in ./skipwise.db
 make check     # lint, strict type check and tests
 ```
 
-No API key or `.env` is needed. To change defaults, copy `.env.example` to `.env`.
+No API key is needed: without one, every AI step falls back to the rules. To turn the AI on, open **Settings** (the gear, top right) and paste a Claude API key. It is checked with Anthropic before it is saved, stored only in the local `.env` (owner-only file), and never shown again in full. Settings only open on the computer running Skipwise.
 
-### Try it
+### Try it (about 2 minutes)
 
-1. Create a profile, for example "JS/PHP developer" with 8 years, and add PHP, Laravel and JavaScript.
-2. Under **Goal**, pick a kind and paste a job post, a project idea or "move to Go", or click a fictional example.
-3. **Gap analysis** shows what is missing and what bridges from skills you already have. Remove or add skills.
-4. **Learning path** orders the steps with hour estimates (crossed-out hours show what transfer and experience saved). Tick a step and read **What changed**.
+1. **Landing page:** click an example such as "Shopify developer", or paste any goal and the skills you have. The bridge map draws itself as you type: what you have, what carries over (with hours saved), and the road. Click a skill to say you know it, or that you don't.
+2. **Start my plan** saves a profile and runs the analysis panel: a requirements analyst, then a transfer analyst and a strategist side by side, then a rule-based reviewer with a confidence score.
+3. **Gap analysis:** remove or add skills; the path updates.
+4. **Learning path:** tick a step, read **What changed**, and open a **build kit**: a prompt for your coding agent, in the stack you are moving to.
+5. **AI failure:** the AI status button (top right) simulates a timeout, an API error, a refusal or bad output. Re-run the analysis: every card says it came from the rules, and why.
 
 `make help` lists every target.
 
@@ -37,11 +38,16 @@ No API key or `.env` is needed. To change defaults, copy `.env.example` to `.env
 
 | Capability | How Skipwise does it |
 |---|---|
-| Skill profile | Skills with levels, years of experience, and a goal: free text plus a kind (role, project or stack). |
-| Gap analysis | Skills the goal needs from `skills.json`, plus their prerequisites, showing which skills you already know transfer. Skills can be added or removed. |
-| Learning path | Prerequisites first, with hour estimates that shrink when a skill transfers. |
+| Skill profile | Skills with levels, years of experience and pace, and a goal: free text plus a kind (role, project or stack). |
+| Gap analysis | Skills the goal needs, from the organisers' `skills.json` plus 541 researched skills (Shopify, SwiftUI, Jetpack Compose, Salesforce, Unity, Rust...) with real prerequisites, related skills and sizes. Shows which skills you know transfer. Skills can be added or removed. |
+| Learning path | Prerequisites first, with hour estimates sized per skill and cut by transfer and experience. |
 | Progress check | Mark steps done, see the next unlocked step, and see what changes when the path changes. |
-| Agent feature | An LLM extracts skills from the goal text and coaches each step, with a deterministic fallback and a badge showing the source and reason when the call fails. |
+| Agent feature | Three AI analysts read the goal, judge transfer and plan the path; a rule-based reviewer checks them. Build kits coach each step. Every AI call has a timeout, bounded retries and schema validation, falls back to rules on any failure, and the UI shows the source and reason. |
+
+## Known limits
+
+- The analysis panel has no overall deadline: each AI call is bounded (timeout and retries), but in the worst case (two slow stages, each retried) the panel can take over a minute.
+- Researched role profiles (D25) and per-stack playbooks for build kits (D28) were not wired in before submission.
 
 ## Repository tour
 
