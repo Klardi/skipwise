@@ -156,6 +156,13 @@ def save_profile(session: Session, profile_id: ProfileId, profile: SkillProfile)
     )
 
 
+def save_goal(session: Session, profile_id: ProfileId, goal: Goal) -> None:
+    """Write the goal alone, leaving the skills and details as they are in the database."""
+    row = _profile_row(session, profile_id)
+    row.goal_kind, row.goal_text = goal.kind.value, goal.text
+    session.add(row)
+
+
 def get_adjustments(session: Session, profile_id: ProfileId) -> GapAdjustments:
     rows = session.exec(select(GapEditRow).where(GapEditRow.profile_id == profile_id)).all()
     return GapAdjustments(

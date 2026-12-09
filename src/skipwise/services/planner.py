@@ -340,11 +340,15 @@ def set_goal(
     """Set the goal and have the panel analyse it (D20): with the AI when an LLM is given
     (D17), with the rules alone otherwise.
 
-    The analysts run before anything is written, so no write waits on the network.
+    The analysts run before anything is written, so no write waits on the network. The
+    read transaction ends before they start, and only the goal is written afterwards, so an
+    edit made while the AI was thinking (a level change, a ticked step) is kept.
     """
     profile = repo.get_profile(session, profile_id)
-    report = analyze(goal, profile, repo.get_adjustments(session, profile_id), kb, llm)
-    repo.save_profile(session, profile_id, profile.model_copy(update={"goal": goal}))
+    edits = repo.get_adjustments(session, profile_id)
+    session.rollback()  # nothing written yet: release the read before the slow part
+    report = analyze(goal, profile, edits, kb, llm)
+    repo.save_goal(session, profile_id, goal)
     repo.save_goal_reading(session, profile_id, goal, report.reading())
     repo.save_panel(session, profile_id, goal, report)
     _replan(session, kb, profile_id)

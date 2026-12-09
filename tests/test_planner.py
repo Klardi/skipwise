@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from datetime import date
+from typing import Any
 
 import pytest
 from sqlmodel import Session
@@ -12,6 +13,7 @@ from skipwise.domain.profile import KnownSkill, SkillProfile
 from skipwise.domain.progress import StepNotFoundError
 from skipwise.domain.skills import UnknownSkillError
 from skipwise.services import planner
+from skipwise.services.analysis import analyze as real_analyze
 from skipwise.services.knowledge import Knowledge, load_knowledge
 from tests.conftest import REPO_ROOT
 
@@ -282,3 +284,24 @@ def test_steps_from_an_earlier_goal_are_kept_but_not_counted(
     assert any(t.step.skill_id == PYTHON and t.done for t in view.steps)
     assert view.summary.done_steps == 0
     assert view.summary.total_steps == len(view.steps) - 1
+
+
+def test_an_edit_made_while_the_goal_is_analysed_is_kept(
+    session: Session, kb: Knowledge, php_dev: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The analysis can take a minute; a level changed meanwhile must not be overwritten."""
+    docker = kb.graph.find_by_name("Docker")
+    assert docker is not None
+
+    def slow_analyze(*args: Any, **kwargs: Any) -> Any:
+        engine = session.get_bind()
+        with Session(engine) as other:  # the user, in the same tab, while the AI thinks
+            planner.set_skill(other, kb, php_dev, docker.id, 4)
+        return real_analyze(*args, **kwargs)
+
+    monkeypatch.setattr("skipwise.services.planner.analyze", slow_analyze)
+    planner.set_goal(session, kb, php_dev, Goal(kind=GoalKind.STACK, text="Move to Go"))
+    view = planner.get_view(session, kb, php_dev)
+    assert view.profile.levels[docker.id] == 4
+    assert view.profile.goal is not None
+    assert view.profile.goal.text == "Move to Go"
