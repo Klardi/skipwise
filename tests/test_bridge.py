@@ -87,7 +87,7 @@ def test_the_preview_route_saves_nothing(client: TestClient) -> None:
     html = client.get(f"/bridge/preview?{urlencode(SHOPIFY.model_dump())}").text
     assert "Liquid" in html
     assert "Saved by what you know" in html
-    assert "Continue where you left off" not in client.get("/").text
+    assert "No profiles yet" in client.get("/").text
 
 
 def test_a_journey_link_opens_the_page_with_its_preview(client: TestClient) -> None:
@@ -103,7 +103,7 @@ def test_start_saves_an_analysed_profile_in_one_step(client: TestClient) -> None
     page = client.get(response.headers["location"]).text
     assert "Toward" in page
     assert "Liquid" in page
-    assert "Continue where you left off" in client.get("/").text
+    assert "No profiles yet" not in client.get("/").text
 
 
 def test_clicking_a_goal_skill_adds_it_to_your_skills(client: TestClient) -> None:
@@ -142,3 +142,11 @@ def test_english_word_skills_count_in_a_skills_list(
 def test_an_overlong_goal_is_refused(client: TestClient) -> None:
     response = client.get("/bridge/preview", params={"goal": "x" * 20_001})
     assert response.status_code == 422
+
+
+def test_the_landing_page_offers_an_empty_profile(client: TestClient) -> None:
+    html = client.get("/").text
+    assert 'action="/profiles"' in html
+    assert "Create a profile" in html
+    created = client.post("/profiles", data={"display_name": "Dev", "years_experience": "3"})
+    assert created.url.path.startswith("/profiles/")

@@ -38,32 +38,50 @@
       <span class="composer-label"><b>3</b> Years coding</span>
       <input name="years" type="number" min="0" max="60" value="{{ form.years }}">
     </label>
-    <button type="submit" class="btn btn-lg composer-go">Start my plan →</button>
+    <button type="submit" class="btn btn-lg composer-go">Create my profile →</button>
   </form>
   <div class="bridge-preview" id="bridge-preview" aria-live="polite">
     {% include "partials/_bridge.html" %}
   </div>
 </section>
 
-{% if profiles %}
-<section class="continue reveal" aria-labelledby="continue-title">
-  <h2 class="landing-title" id="continue-title">Continue where you left off</h2>
-  <ul class="continue-list">
-    {% for p in profiles[:6] %}
-    <li>
-      <a href="/profiles/{{ p.id }}" class="profile-link">
-        <span class="avatar" aria-hidden="true">{{ p.display_name[:1]|upper }}</span>
-        <span>
-          <strong>{{ p.display_name }}</strong>
-          <small>{{ p.years_experience }} years{% if p.goal_kind %} · {{ p.goal_kind.value }} goal{% else %} · no goal yet{% endif %}</small>
-        </span>
-        <span class="chevron" aria-hidden="true">→</span>
-      </a>
-    </li>
-    {% endfor %}
-  </ul>
+<section class="continue reveal" id="profiles" aria-labelledby="continue-title">
+  <h2 class="landing-title" id="continue-title">Your profiles</h2>
+  <div class="profiles-grid">
+    {% if profiles %}
+    <ul class="continue-list">
+      {% for p in profiles[:6] %}
+      <li>
+        <a href="/profiles/{{ p.id }}" class="profile-link">
+          <span class="avatar" aria-hidden="true">{{ p.display_name[:1]|upper }}</span>
+          <span>
+            <strong>{{ p.display_name }}</strong>
+            <small>{{ p.years_experience }} years{% if p.goal_kind %} · {{ p.goal_kind.value }} goal{% else %} · no goal yet{% endif %}</small>
+          </span>
+          <span class="chevron" aria-hidden="true">→</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="profiles-empty">
+      <p><strong>No profiles yet.</strong> Use the bridge above and press “Create my profile”, create an empty one here, or open the fictional demo profiles.</p>
+      <form method="post" action="/demo"><button type="submit" class="btn btn-secondary">Open the demo profiles</button></form>
+    </div>
+    {% endif %}
+    <form method="post" action="/profiles" class="new-profile card" id="new-profile">
+      <h3>Create a profile</h3>
+      <p class="muted small">Start empty and add your skills and goal on the next page.</p>
+      <label class="field">Profile name
+        <input name="display_name" required maxlength="80" placeholder="e.g. Backend dev moving to Go">
+      </label>
+      <label class="field">Years of experience
+        <input name="years_experience" type="number" min="0" max="60" required value="3">
+      </label>
+      <button type="submit" class="btn">Create profile</button>
+    </form>
+  </div>
 </section>
-{% endif %}
 
 <section class="gives reveal" aria-labelledby="gives-title">
   <h2 class="landing-title" id="gives-title">What one paste gives you</h2>

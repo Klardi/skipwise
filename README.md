@@ -26,8 +26,8 @@ No API key is needed: without one, every AI step falls back to the rules. To tur
 
 ### Try it (about 2 minutes)
 
-1. **Landing page:** click an example such as "Shopify developer", or paste any goal and the skills you have. The bridge map draws itself as you type: what you have, what carries over (with hours saved), and the road. Click a skill to say you know it, or that you don't.
-2. **Start my plan** saves a profile and runs the analysis panel: a requirements analyst, then a transfer analyst and a strategist side by side, then a rule-based reviewer with a confidence score.
+1. **Landing page:** (or create an empty profile under **Your profiles**) click an example such as "Shopify developer", or paste any goal and the skills you have. The bridge map draws itself as you type: what you have, what carries over (with hours saved), and the road. Click a skill to say you know it, or that you don't.
+2. **Create my profile** saves it as a profile and runs the analysis panel: a requirements analyst, then a transfer analyst and a strategist side by side, then a rule-based reviewer with a confidence score.
 3. **Gap analysis:** remove or add skills; the path updates.
 4. **Learning path:** tick a step, read **What changed**, and open a **build kit**: a prompt for your coding agent, in the stack you are moving to.
 5. **AI failure:** the AI status button (top right) simulates a timeout, an API error, a refusal or bad output. Re-run the analysis: every card says it came from the rules, and why.
