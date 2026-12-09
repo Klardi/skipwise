@@ -22,6 +22,7 @@ hx-get="/bridge/preview" hx-include="#bridge-form" hx-vals='{{ {key: name}|tojso
   {% endif %}
 </div>
 {% else %}
+{% set known_ids = preview.known|map(attribute="id")|list %}
 <div class="map-result">
   <dl class="map-stats">
     <div>
@@ -72,6 +73,8 @@ hx-get="/bridge/preview" hx-include="#bridge-form" hx-vals='{{ {key: name}|tojso
         {% for s in preview.wanted %}
         {% if s.id in preview.met_ids %}
         <span class="map-node node-met">✓ {{ s.name }}</span>
+        {% elif s.id in known_ids %}
+        <span class="map-node node-partial" title="You know {{ s.name }}; this goal asks for a higher level">↑ {{ s.name }} <small>level up</small></span>
         {% else %}
         <button type="button" class="map-node{% if s.name in preview.linked_targets %} node-linked{% else %} node-new{% endif %}"
           {{ redraw("add", s.name) }} title="Click if you already know {{ s.name }}">
@@ -107,6 +110,7 @@ hx-get="/bridge/preview" hx-include="#bridge-form" hx-vals='{{ {key: name}|tojso
     <span><i class="lg-source"></i>gives a head start</span>
     <span><i class="lg-met"></i>you already have it</span>
     <span><i class="lg-linked"></i>shorter thanks to what you know</span>
+    <span><i class="lg-partial"></i>you know it, the goal wants more</span>
     <span><i class="lg-new"></i>new ground</span>
   </div>
   <p class="source-note"><span class="badge badge-rules">Rules</span> A quick preview with your skills counted as Working level. “Start my plan” saves it on this computer and runs the full analysis: three AI analysts and a rule-based reviewer, or the rules alone when the AI is off.</p>

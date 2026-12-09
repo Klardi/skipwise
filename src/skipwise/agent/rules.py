@@ -102,12 +102,15 @@ def _pattern(phrase: str, *, any_case: bool, mid_sentence: bool = False) -> re.P
     return re.compile(rf"{start}(?<![\w.]){re.escape(phrase)}(?!\w)", flags)
 
 
-def phrases(graph: SkillGraph, aliases: Mapping[str, SkillId]) -> list[Phrase]:
+def phrases(
+    graph: SkillGraph, aliases: Mapping[str, SkillId], *, prose: bool = True
+) -> list[Phrase]:
     """A pattern for every name and alias to look for, longest first.
 
     Skill names match in any case, except everyday words ("design the API" is not Design).
     Names that are ordinary English (Make, Unity, Swift) must also be capitalised and not
-    open a sentence. Aliases are case-sensitive, so "Go" counts and "go" does not.
+    open a sentence (in `prose`; a list of skills has no sentences). Aliases are
+    case-sensitive, so "Go" counts and "go" does not.
     Categories are never looked for: nobody learns "Backend Development" as one step.
     """
     skills = [s for s in graph if not s.is_category]
@@ -118,7 +121,7 @@ def phrases(graph: SkillGraph, aliases: Mapping[str, SkillId]) -> list[Phrase]:
             _pattern(
                 s.name,
                 any_case=not (s.name in EVERYDAY_WORDS or s.ordinary_word),
-                mid_sentence=s.ordinary_word,
+                mid_sentence=prose and s.ordinary_word,
             ),
             s.id,
         )
@@ -150,8 +153,8 @@ def _mentions(sentence: str, wanted: list[Phrase]) -> Iterator[tuple[SkillId, in
 def skills_named(
     text: str, graph: SkillGraph, aliases: Mapping[str, SkillId]
 ) -> tuple[SkillId, ...]:
-    """Every learnable skill the text names, in the order they first appear."""
-    found = sorted(_mentions(text, phrases(graph, aliases)), key=lambda hit: hit[1])
+    """Every learnable skill a list like "PHP, Swift, Unity" names, in order."""
+    found = sorted(_mentions(text, phrases(graph, aliases, prose=False)), key=lambda hit: hit[1])
     return tuple(skill_id for skill_id, _ in found)
 
 

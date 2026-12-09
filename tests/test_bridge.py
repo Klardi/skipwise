@@ -123,6 +123,22 @@ def test_adding_a_skill_twice_keeps_one() -> None:
     assert bridge.add_skill("PHP, liquid", "Liquid") == "PHP, liquid"
 
 
+def test_a_known_skill_the_goal_wants_higher_says_level_up(client: TestClient) -> None:
+    query = urlencode({"goal": "Senior iOS engineer: Swift and SwiftUI", "skills": "Swift"})
+    assert "level up" in client.get(f"/bridge/preview?{query}").text
+
+
+@pytest.mark.parametrize(
+    ("skills", "expected"),
+    [("Swift", {"Swift"}), ("Unity, C#", {"Unity", "C#"}), ("PHP, Make", {"PHP", "Make"})],
+)
+def test_english_word_skills_count_in_a_skills_list(
+    kb: Knowledge, skills: str, expected: set[str]
+) -> None:
+    known = bridge.preview(BridgeInput(goal="Rust", skills=skills), kb).known
+    assert {s.name for s in known} == expected
+
+
 def test_an_overlong_goal_is_refused(client: TestClient) -> None:
     response = client.get("/bridge/preview", params={"goal": "x" * 20_001})
     assert response.status_code == 422

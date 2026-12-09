@@ -856,6 +856,9 @@ button.map-node:hover .node-act { background: var(--accent); color: var(--accent
 .map-legend .lg-met { background: var(--success-soft); border-color: var(--success); }
 .map-legend .lg-linked { box-shadow: inset -3px 0 0 #a855f7; border-color: #a855f7; }
 .map-legend .lg-new { border-style: dashed; }
+.map-legend .lg-partial { background: var(--warning-soft); border-color: var(--warning); }
+.node-partial { background: var(--warning-soft); border-color: color-mix(in oklab, var(--warning) 45%, transparent); color: var(--warning); }
+.node-partial small { font-weight: 500; opacity: 0.8; }
 
 .map-bridge { display: grid; gap: var(--s3); }
 .link { display: grid; grid-template-columns: minmax(0, auto) minmax(60px, 1fr) minmax(0, auto); align-items: center; gap: var(--s2); animation: pop 0.4s var(--ease) both; animation-delay: calc(var(--i) * 80ms); }
