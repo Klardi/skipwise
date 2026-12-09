@@ -1,65 +1,131 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="hero">
+<section class="landing-hero" aria-labelledby="hero-title">
   <p class="eyebrow">Go beyond your stack</p>
-  <h1>From the stack you know to the one you want.</h1>
-  <p class="lead">Add the skills you have and paste a goal: a job post, a project idea, or “move to Go”. Three AI analysts read it, a rule-based reviewer checks them, and you get what transfers, what's missing, and a path you can start in your coding agent today.</p>
-  <div class="hero-actions">
-    <a href="#new-profile" class="btn btn-lg">Create a profile</a>
-    <form method="post" action="/demo"><button type="submit" class="btn btn-secondary btn-lg">Try the demo profiles</button></form>
+  <h1 id="hero-title">Where can your stack take you next?</h1>
+  <p class="lead">Paste a job post, a project idea or “move to Go”. See what you already have, what carries over from it, and an hour-by-hour path to get there, before you sign up for anything.</p>
+  <p class="hero-facts">
+    <span><b>{{ skill_count }}</b> skills across web, mobile, commerce platforms, cloud, data, AI, games and embedded</span>
+    <span><b>Works without AI</b>: every answer says whether the AI or the rules produced it</span>
+  </p>
+</section>
+
+<section class="bridge card" id="bridge" aria-labelledby="bridge-title">
+  <form class="bridge-form" method="post" action="/start"
+        hx-get="/bridge/preview" hx-trigger="input changed delay:450ms, change"
+        hx-target="#bridge-preview" hx-sync="this:replace">
+    <h2 class="card-title" id="bridge-title">Try it: one paste, no account</h2>
+    <label class="field">Where do you want to go?
+      <textarea name="goal" rows="5" maxlength="20000" required
+        placeholder="A job post, a project idea, or “move from PHP to Go”…">{{ form.goal }}</textarea>
+    </label>
+    <label class="field">What you already know
+      <input name="skills" maxlength="2000" value="{{ form.skills }}" placeholder="e.g. PHP, Laravel, MySQL, Docker">
+      <span class="field-hint">Separate with commas. You can set levels later.</span>
+    </label>
+    <label class="field field-short">Years as a developer
+      <input name="years" type="number" min="0" max="60" value="{{ form.years }}">
+    </label>
+    <button type="submit" class="btn btn-lg">Start my plan →</button>
+    <p class="field-hint">Starting saves this as a profile on this computer and runs the full analysis: three AI analysts and a rule-based reviewer, or the rules alone when the AI is off.</p>
+  </form>
+  <div class="bridge-preview" id="bridge-preview" aria-live="polite" aria-atomic="true">
+    {% include "partials/_bridge.html" %}
   </div>
 </section>
 
-<ol class="how" aria-label="How it works">
-  <li><b>1</b><strong>Your skills</strong><span>What you know, from Aware to Expert.</span></li>
-  <li><b>2</b><strong>Your goal</strong><span>Free text. Role, project or stack.</span></li>
-  <li><b>3</b><strong>The analysis</strong><span>Must-haves, transfer and a plan, checked.</span></li>
-  <li><b>4</b><strong>Your path</strong><span>Steps with hours and a build kit each.</span></li>
-</ol>
+{% if profiles %}
+<section class="continue" aria-labelledby="continue-title">
+  <h2 class="landing-title" id="continue-title">Continue where you left off</h2>
+  <ul class="continue-list">
+    {% for p in profiles[:6] %}
+    <li>
+      <a href="/profiles/{{ p.id }}" class="profile-link">
+        <span class="avatar" aria-hidden="true">{{ p.display_name[:1]|upper }}</span>
+        <span>
+          <strong>{{ p.display_name }}</strong>
+          <small>{{ p.years_experience }} years{% if p.goal_kind %} · {{ p.goal_kind.value }} goal{% else %} · no goal yet{% endif %}</small>
+        </span>
+        <span class="chevron" aria-hidden="true">→</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 
-<div class="home-grid">
-  <section class="card" aria-labelledby="profiles-title">
-    <div class="card-head">
-      <h2 class="card-title" id="profiles-title">Profiles</h2>
-      {% if profiles %}<span class="muted small">{{ profiles|length }} saved</span>{% endif %}
-    </div>
-    {% if profiles %}
-    <ul class="profile-list">
-      {% for p in profiles %}
-      <li>
-        <a href="/profiles/{{ p.id }}" class="profile-link">
-          <span class="avatar" aria-hidden="true">{{ p.display_name[:1]|upper }}</span>
-          <span>
-            <strong>{{ p.display_name }}</strong>
-            <small>{{ p.years_experience }} years{% if p.goal_kind %} · {{ p.goal_kind.value }} goal{% else %} · no goal yet{% endif %}</small>
-          </span>
-          <span class="chevron" aria-hidden="true">→</span>
-        </a>
-      </li>
-      {% endfor %}
-    </ul>
-    {% else %}
-    <div class="empty-state">
-      <span class="empty-state-icon" aria-hidden="true">✦</span>
-      <h3>No profiles yet</h3>
-      <p>Create one on the right, or load two fictional demo profiles to look around.</p>
-    </div>
-    {% endif %}
-  </section>
+<section class="gives" aria-labelledby="gives-title">
+  <h2 class="landing-title" id="gives-title">What one paste gives you</h2>
+  <ul class="bento">
+    <li class="bento-wide">
+      <span class="bento-kicker">Gap analysis</span>
+      <strong>What is missing, and what you already half know</strong>
+      <span>Must-haves, bonuses and prerequisites, with the skills you have that give you a head start: Laravel to Symfony, React to SwiftUI, Java to Kotlin.</span>
+    </li>
+    <li>
+      <span class="bento-kicker">Learning path</span>
+      <strong>An ordered path with hours</strong>
+      <span>Foundations first, sized by how big each skill is and cut by what transfers and how long you have been coding.</span>
+    </li>
+    <li>
+      <span class="bento-kicker">Progress</span>
+      <strong>Tick a step, see what opens</strong>
+      <span>Change the goal or your skills and the path shows exactly what moved.</span>
+    </li>
+    <li>
+      <span class="bento-kicker">Build kits</span>
+      <strong>A prompt for your coding agent, per step</strong>
+      <span>A small project in the stack you are moving to, with the exact tools, layout and traps of that stack.</span>
+    </li>
+    <li class="bento-accent">
+      <span class="bento-kicker">Never stuck</span>
+      <strong>With AI, it reads like a senior engineer. Without it, it still answers.</strong>
+      <span>No key, a timeout or a bad answer: the rules take over, and every card says which one answered and why. The AI's reading is always checked by the rules.</span>
+    </li>
+  </ul>
+</section>
 
-  <section class="card" id="new-profile" aria-labelledby="new-title">
-    <h2 class="card-title" id="new-title">New profile</h2>
-    <p class="card-sub">You'll add skills and a goal next.</p>
-    <form method="post" action="/profiles" class="stack">
-      <label class="field">Profile name
-        <input name="display_name" required maxlength="80" placeholder="e.g. Backend dev moving to Go">
-      </label>
-      <label class="field">Years of experience
-        <input name="years_experience" type="number" min="0" max="60" required placeholder="e.g. 6">
-        <span class="field-hint">Seasoned developers learn a new tool faster: estimates drop from 5 years.</span>
-      </label>
-      <button type="submit" class="btn">Create profile</button>
-    </form>
-  </section>
-</div>
+<section class="journeys" aria-labelledby="journeys-title">
+  <h2 class="landing-title" id="journeys-title">Pick your next chapter</h2>
+  <div class="journey-tabs">
+    {% for j in journeys %}
+    <input type="radio" name="journey" id="journey-{{ j.id }}" class="journey-radio" {% if loop.first %}checked{% endif %}>
+    <label for="journey-{{ j.id }}" class="journey-tab">{{ j.label }}</label>
+    {% endfor %}
+    {% for j in journeys %}
+    <div class="journey-panel" data-journey="{{ j.id }}">
+      <p class="journey-pitch">{{ j.pitch }}</p>
+      <ul class="journey-examples">
+        {% for e in j.examples %}
+        <li>
+          <a href="{{ e.href }}" class="journey-card">
+            <span class="journey-from">{{ e.from_label }}</span>
+            <strong>{{ e.title }}</strong>
+            <span class="journey-goal">“{{ e.goal }}”</span>
+            <span class="journey-cta">Preview this path →</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="muted small">Examples are fictional.</p>
+</section>
+
+<section class="decides" aria-labelledby="decides-title">
+  <h2 class="landing-title" id="decides-title">How it decides</h2>
+  <ol class="flow">
+    <li><b>1</b><strong>Requirements analyst</strong><span>Reads your goal: must-haves, bonuses, skills you are leaving.</span><em>AI, checked by rules</em></li>
+    <li><b>2</b><strong>Transfer analyst and strategist</strong><span>Side by side: what carries over, and the order and pace of the path.</span><em>AI or rules</em></li>
+    <li><b>3</b><strong>Reviewer</strong><span>Checks the analysts against each other and the skill graph, and gives a confidence score.</span><em>Always rules</em></li>
+  </ol>
+  <p class="decides-note">Every step has a rule-based fallback. Turn the AI off in <a href="/settings">Settings</a>, or open the AI status button at the top of any page to simulate a timeout, an error or a bad answer and watch it fall back.</p>
+  <form method="post" action="/demo" class="decides-demo"><button type="submit" class="btn btn-secondary">Open the demo profiles</button></form>
+</section>
+
+<section class="closing" aria-labelledby="closing-title">
+  <h2 id="closing-title">Your next chapter starts with one paste.</h2>
+  <a href="#bridge" class="btn btn-lg">Paste a goal</a>
+</section>
 {% endblock %}

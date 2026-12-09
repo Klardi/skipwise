@@ -1,0 +1,69 @@
+{# The landing page's live preview (D27): rules only, nothing saved. #}
+{% if not preview or preview.is_empty %}
+<div class="bridge-empty">
+  <span class="empty-state-icon" aria-hidden="true">✦</span>
+  <h3>{% if form.goal %}No skills recognised yet{% else %}Your preview appears here as you type{% endif %}</h3>
+  {% if form.goal %}
+  <p>Name a tool, platform, language or role, e.g. “Shopify developer”, “SwiftUI”, “move to Go”.</p>
+  {% else %}
+  <ul class="bridge-will">
+    <li>What the goal asks for, and what you already have</li>
+    <li>What carries over from the skills you know</li>
+    <li>The first steps, with hours</li>
+  </ul>
+  {% endif %}
+</div>
+{% else %}
+{% set met_ids = preview.analysis.met|map(attribute="skill_id")|list %}
+<div class="bridge-result">
+  <dl class="bridge-numbers">
+    <div><dt>Path</dt><dd>{{ preview.hours }}<small> h</small></dd></div>
+    <div><dt>Steps</dt><dd>{{ preview.path|length }}</dd></div>
+    <div class="{% if preview.hours_saved %}bridge-saved{% endif %}"><dt>Saved by what you know</dt><dd>{{ preview.hours_saved }}<small> h</small></dd></div>
+  </dl>
+
+  <div class="bridge-row">
+    <h3>The goal asks for <small>({{ preview.kind.value }} goal)</small></h3>
+    <ul class="chips">
+      {% for s in preview.wanted %}
+      <li class="chip{% if s.id in met_ids %} chip-ok{% endif %}">{% if s.id in met_ids %}✓ {% endif %}{{ s.name }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  {% if preview.known %}
+  <div class="bridge-row">
+    <h3>You have</h3>
+    <ul class="chips">
+      {% for s in preview.known %}<li class="chip">{{ s.name }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {% if preview.head_starts %}
+  <div class="bridge-row">
+    <h3>Head starts</h3>
+    <ul class="chips">
+      {% for step in preview.head_starts[:4] %}
+      <li class="chip chip-bridge">{{ step.name }} <small>from {{ step.transfer[0].name }}</small></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {% if preview.path %}
+  <div class="bridge-row">
+    <h3>First steps</h3>
+    <ol class="bridge-steps">
+      {% for step in preview.path[:5] %}
+      <li><span>{{ step.name }}</span><small>{{ step.est_hours }} h</small></li>
+      {% endfor %}
+      {% if preview.path|length > 5 %}<li class="muted"><span>and {{ preview.path|length - 5 }} more</span></li>{% endif %}
+    </ol>
+  </div>
+  {% else %}
+  <p class="bridge-ready">You already meet everything this goal names. Start a plan to check the levels.</p>
+  {% endif %}
+  <p class="source-note"><span class="badge badge-rules">Rules</span> A quick preview from the rules, with your skills counted as Working level. Starting runs the full analysis.</p>
+</div>
+{% endif %}

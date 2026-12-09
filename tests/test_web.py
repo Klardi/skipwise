@@ -46,7 +46,7 @@ def test_health(client: TestClient) -> None:
 
 
 def test_home_lists_profiles_and_offers_demo(client: TestClient) -> None:
-    assert "Try the demo profiles" in client.get("/").text
+    assert "Open the demo profiles" in client.get("/").text
     create(client)
     assert "JS/PHP developer" in client.get("/").text
 

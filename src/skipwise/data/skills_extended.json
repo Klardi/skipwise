@@ -2763,6 +2763,7 @@
     "CSS"
    ],
    "related": [
+    "WordPress",
     "BigCommerce",
     "WooCommerce",
     "Liquid"
@@ -2783,6 +2784,7 @@
     "HTML"
    ],
    "related": [
+    "WordPress",
     "Handlebars.js",
     "Twig",
     "Shopify Theme Development"

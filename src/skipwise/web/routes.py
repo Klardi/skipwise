@@ -21,10 +21,12 @@ from skipwise.db import repository as repo
 from skipwise.domain.goals import Goal, GoalKind
 from skipwise.domain.levels import SkillLevel
 from skipwise.domain.profile import SkillProfile
-from skipwise.services import coach, demo, planner
+from skipwise.services import bridge, coach, demo, planner
+from skipwise.services.journeys import JOURNEYS
 from skipwise.services.knowledge import Knowledge
 from skipwise.web.deps import KnowledgeDep, LlmDep, SessionDep, agent_status
 from skipwise.web.forms import (
+    BridgeForm,
     DetailsForm,
     GoalForm,
     KitForm,
@@ -100,12 +102,44 @@ def health(request: Request) -> dict[str, str]:
 
 
 @router.get("/", response_class=HTMLResponse)
-def home(request: Request, session: SessionDep) -> HTMLResponse:
+def home(
+    request: Request, session: SessionDep, kb: KnowledgeDep, form: Annotated[BridgeForm, Query()]
+) -> HTMLResponse:
+    """The landing page (D27). A journey link fills the composer and its preview."""
     return templates.TemplateResponse(
         request,
         "home.html",
-        {"profiles": repo.list_profiles(session), "agent": agent_status(request)},
+        {
+            "profiles": repo.list_profiles(session),
+            "agent": agent_status(request),
+            "form": form,
+            "preview": bridge.preview(form, kb) if form.goal else None,
+            "journeys": JOURNEYS,
+            "skill_count": len(kb.graph),
+            "role_count": len(kb.catalog.presets),
+        },
     )
+
+
+@router.get("/bridge/preview", response_class=HTMLResponse)
+def bridge_preview(
+    request: Request, kb: KnowledgeDep, form: Annotated[BridgeForm, Query()]
+) -> HTMLResponse:
+    """The plan preview as you type: the rules only, no AI, nothing saved."""
+    return templates.TemplateResponse(
+        request,
+        "partials/_bridge.html",
+        {"preview": bridge.preview(form, kb), "form": form},
+    )
+
+
+@router.post("/start")
+def start(
+    session: SessionDep, kb: KnowledgeDep, llm: LlmDep, form: Annotated[BridgeForm, Form()]
+) -> RedirectResponse:
+    """One step from the landing page to a saved, analysed plan."""
+    profile_id = bridge.start(session, kb, form, llm)
+    return RedirectResponse(f"/profiles/{profile_id}", status_code=303)
 
 
 @router.post("/demo")

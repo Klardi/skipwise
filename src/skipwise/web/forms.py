@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 from skipwise.agent.llm import FailureMode
 from skipwise.domain.goals import GoalKind
 from skipwise.domain.levels import KnownLevel
+from skipwise.services.bridge import BridgeInput
 from skipwise.services.connection import ModelName
 
 KEY_CHARS = re.compile(r"[A-Za-z0-9_-]+")
@@ -33,6 +34,10 @@ class SkillLevelForm(_Form):
 class GoalForm(_Form):
     kind: GoalKind
     text: str = Field(default="", max_length=20_000)
+
+
+class BridgeForm(_Form, BridgeInput):
+    """The landing page's composer (fields in services.bridge.BridgeInput)."""
 
 
 class StepForm(_Form):

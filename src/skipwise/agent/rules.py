@@ -147,6 +147,14 @@ def _mentions(sentence: str, wanted: list[Phrase]) -> Iterator[tuple[SkillId, in
                 yield skill_id, span[0]
 
 
+def skills_named(
+    text: str, graph: SkillGraph, aliases: Mapping[str, SkillId]
+) -> tuple[SkillId, ...]:
+    """Every learnable skill the text names, in the order they first appear."""
+    found = sorted(_mentions(text, phrases(graph, aliases)), key=lambda hit: hit[1])
+    return tuple(skill_id for skill_id, _ in found)
+
+
 def _leaving_ids(text: str, wanted: list[Phrase]) -> set[SkillId]:
     return {sid for m in LEAVING.finditer(text) for sid, _ in _mentions(m.group("old"), wanted)}
 
