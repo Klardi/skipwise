@@ -69,3 +69,7 @@ def test_file_databases_use_wal(tmp_path: Path) -> None:
     with engine.connect() as connection:
         mode = connection.exec_driver_sql("PRAGMA journal_mode").scalar()
     assert mode == "wal"
+
+
+def test_tests_never_read_the_developers_env_file() -> None:
+    assert Settings().anthropic_api_key is None
