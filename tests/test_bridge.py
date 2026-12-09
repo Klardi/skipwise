@@ -60,7 +60,8 @@ def test_a_head_start_never_costs_hours(kb: Knowledge) -> None:
     preview = bridge.preview(
         BridgeInput(goal="Senior Symfony developer", skills="PHP, Laravel", years=6), kb
     )
-    assert preview.head_starts
+    assert preview.links
+    assert all(link.hours_saved > 0 for link in preview.links)
     assert preview.hours < preview.hours_from_scratch
     assert preview.hours_saved == preview.hours_from_scratch - preview.hours
 
@@ -93,7 +94,7 @@ def test_a_journey_link_opens_the_page_with_its_preview(client: TestClient) -> N
     example = JOURNEYS[0].examples[0]
     html = client.get(example.href.removesuffix("#bridge")).text
     assert "Golang" in html
-    assert "First steps" in html
+    assert "The road" in html
 
 
 def test_start_saves_an_analysed_profile_in_one_step(client: TestClient) -> None:
@@ -103,6 +104,23 @@ def test_start_saves_an_analysed_profile_in_one_step(client: TestClient) -> None
     assert "Toward" in page
     assert "Liquid" in page
     assert "Continue where you left off" in client.get("/").text
+
+
+def test_clicking_a_goal_skill_adds_it_to_your_skills(client: TestClient) -> None:
+    query = urlencode({**SHOPIFY.model_dump(), "add": "Liquid"})
+    html = client.get(f"/bridge/preview?{query}").text
+    assert 'id="skills-input"' in html
+    assert "JavaScript, Liquid" in html
+    assert "✓ Liquid" in html
+
+
+def test_clicking_a_known_skill_removes_it_even_by_alias(kb: Knowledge) -> None:
+    assert bridge.drop_skill("PHP, React, CSS", "React.js", kb) == "PHP, CSS"
+    assert bridge.drop_skill("PHP", "Unknown thing", kb) == "PHP"
+
+
+def test_adding_a_skill_twice_keeps_one() -> None:
+    assert bridge.add_skill("PHP, liquid", "Liquid") == "PHP, liquid"
 
 
 def test_an_overlong_goal_is_refused(client: TestClient) -> None:

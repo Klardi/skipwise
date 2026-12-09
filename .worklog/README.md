@@ -186,6 +186,12 @@ Entries are added with the `/decision` slash command (`.claude/skills/decision/S
 - **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: a senior engineer's prompt names the exact tools and traps of the stack. Trade-off: commands change, so each playbook records the versions it was checked against.
 - **Agent's role:** a research team wrote the playbooks and a verifier checked commands and versions. · **When:** day 5 · **Area:** agent setup · **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
 
+### D29. The landing preview becomes a live bridge map
+- **Context:** I found the first landing page too basic: not interactive, not easy to read at a glance. **Options considered:** a bridge map (your skills, glowing links for what carries over, the goal, the path as a road); a game-like skill tree; a developer-terminal look.
+- **Choice:** the bridge map, with an animated hero, one-click example goals that update in place, and skills you click to say "I know this" or "I don't", all with CSS and HTMX only.
+- **Why:** I accepted the agent's recommendation and had no different view. Its reasoning: it draws the product's one idea (what carries over) instead of describing it, and suits job posts as well as projects. Trade-off: more CSS to maintain; motion is turned off for people who ask for reduced motion.
+- **Agent's role:** the agent offered the three directions with sketches and built the chosen one. · **When:** day 5 · **Area:** interface · **Commits:** filled in as I go · **Looking back:** _to fill in at the end_
+
 ## Anything else
 
 - **Category parents become prerequisites.** `parent_id` in `skills.json` is a category, so Kubernetes pulls in DevOps and PostgreSQL pulls in SQL as steps. A data flag for umbrella skills would fix it.

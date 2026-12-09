@@ -1,41 +1,52 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="landing-hero" aria-labelledby="hero-title">
+<section class="aurora-hero" aria-labelledby="hero-title">
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
   <p class="eyebrow">Go beyond your stack</p>
-  <h1 id="hero-title">Where can your stack take you next?</h1>
-  <p class="lead">Paste a job post, a project idea or “move to Go”. See what you already have, what carries over from it, and an hour-by-hour path to get there, before you sign up for anything.</p>
-  <p class="hero-facts">
-    <span><b>{{ skill_count }}</b> skills across web, mobile, commerce platforms, cloud, data, AI, games and embedded</span>
-    <span><b>Works without AI</b>: every answer says whether the AI or the rules produced it</span>
-  </p>
+  <h1 id="hero-title">Where can your stack take you
+    <span class="rotator" aria-hidden="true"><span>to Shopify?</span><span>to SwiftUI?</span><span>to Go?</span><span>into games?</span><span>to AI apps?</span><span>next?</span></span><span class="sr-only">next?</span>
+  </h1>
+  <p class="lead">Paste a job post, a project idea or “move to Go”. Watch the bridge draw itself: what you already have, what carries over, and the road to the goal in hours.</p>
+  <ul class="hero-stats">
+    <li><b class="countup" style="--to: {{ skill_count }}" aria-hidden="true"></b><span class="sr-only">{{ skill_count }}</span> skills mapped, from Shopify to Unity</li>
+    <li><b>3</b> AI analysts and a reviewer</li>
+    <li><b>Works</b> with or without AI</li>
+  </ul>
+  <div class="try-row">
+    <span class="try-label">Try one:</span>
+    {% for j in journeys %}{% for e in j.examples %}
+    <a class="try-chip" href="{{ e.href }}" hx-get="{{ e.query_href }}" hx-select="#bridge" hx-target="#bridge" hx-swap="outerHTML show:#bridge:top" hx-push-url="true">{{ e.title }}</a>
+    {% endfor %}{% endfor %}
+  </div>
 </section>
 
-<section class="bridge card" id="bridge" aria-labelledby="bridge-title">
-  <form class="bridge-form" method="post" action="/start"
-        hx-get="/bridge/preview" hx-trigger="input changed delay:450ms, change"
-        hx-target="#bridge-preview" hx-sync="this:replace">
-    <h2 class="card-title" id="bridge-title">Try it: one paste, no account</h2>
-    <label class="field">Where do you want to go?
-      <textarea name="goal" rows="5" maxlength="20000" required
-        placeholder="A job post, a project idea, or “move from PHP to Go”…">{{ form.goal }}</textarea>
+<section class="bridge" id="bridge" aria-labelledby="bridge-title">
+  <h2 class="sr-only" id="bridge-title">Your bridge</h2>
+  <form class="composer" id="bridge-form" method="post" action="/start"
+        hx-get="/bridge/preview" hx-trigger="input changed delay:400ms, change"
+        hx-target="#bridge-preview" hx-sync="this:replace" hx-indicator="#bridge-preview">
+    <label class="composer-goal">
+      <span class="composer-label"><b>1</b> Where do you want to go?</span>
+      <textarea name="goal" rows="3" maxlength="20000" required
+        placeholder="Paste a job post, a project idea, or “move from PHP to Go”…">{{ form.goal }}</textarea>
     </label>
-    <label class="field">What you already know
-      <input name="skills" maxlength="2000" value="{{ form.skills }}" placeholder="e.g. PHP, Laravel, MySQL, Docker">
-      <span class="field-hint">Separate with commas. You can set levels later.</span>
+    <label class="composer-skills">
+      <span class="composer-label"><b>2</b> What you already know</span>
+      <input id="skills-input" name="skills" maxlength="2000" value="{{ form.skills }}" placeholder="e.g. PHP, Laravel, MySQL, Docker">
     </label>
-    <label class="field field-short">Years as a developer
+    <label class="composer-years">
+      <span class="composer-label"><b>3</b> Years coding</span>
       <input name="years" type="number" min="0" max="60" value="{{ form.years }}">
     </label>
-    <button type="submit" class="btn btn-lg">Start my plan →</button>
-    <p class="field-hint">Starting saves this as a profile on this computer and runs the full analysis: three AI analysts and a rule-based reviewer, or the rules alone when the AI is off.</p>
+    <button type="submit" class="btn btn-lg composer-go">Start my plan →</button>
   </form>
-  <div class="bridge-preview" id="bridge-preview" aria-live="polite" aria-atomic="true">
+  <div class="bridge-preview" id="bridge-preview" aria-live="polite">
     {% include "partials/_bridge.html" %}
   </div>
 </section>
 
 {% if profiles %}
-<section class="continue" aria-labelledby="continue-title">
+<section class="continue reveal" aria-labelledby="continue-title">
   <h2 class="landing-title" id="continue-title">Continue where you left off</h2>
   <ul class="continue-list">
     {% for p in profiles[:6] %}
@@ -54,7 +65,7 @@
 </section>
 {% endif %}
 
-<section class="gives" aria-labelledby="gives-title">
+<section class="gives reveal" aria-labelledby="gives-title">
   <h2 class="landing-title" id="gives-title">What one paste gives you</h2>
   <ul class="bento">
     <li class="bento-wide">
@@ -85,7 +96,7 @@
   </ul>
 </section>
 
-<section class="journeys" aria-labelledby="journeys-title">
+<section class="journeys reveal" aria-labelledby="journeys-title">
   <h2 class="landing-title" id="journeys-title">Pick your next chapter</h2>
   <div class="journey-tabs">
     {% for j in journeys %}
@@ -98,7 +109,7 @@
       <ul class="journey-examples">
         {% for e in j.examples %}
         <li>
-          <a href="{{ e.href }}" class="journey-card">
+          <a href="{{ e.href }}" class="journey-card" hx-get="{{ e.query_href }}" hx-select="#bridge" hx-target="#bridge" hx-swap="outerHTML show:#bridge:top" hx-push-url="true">
             <span class="journey-from">{{ e.from_label }}</span>
             <strong>{{ e.title }}</strong>
             <span class="journey-goal">“{{ e.goal }}”</span>
@@ -113,9 +124,9 @@
   <p class="muted small">Examples are fictional.</p>
 </section>
 
-<section class="decides" aria-labelledby="decides-title">
+<section class="decides reveal" aria-labelledby="decides-title">
   <h2 class="landing-title" id="decides-title">How it decides</h2>
-  <ol class="flow">
+  <ol class="flow" aria-label="The analysis panel">
     <li><b>1</b><strong>Requirements analyst</strong><span>Reads your goal: must-haves, bonuses, skills you are leaving.</span><em>AI, checked by rules</em></li>
     <li><b>2</b><strong>Transfer analyst and strategist</strong><span>Side by side: what carries over, and the order and pace of the path.</span><em>AI or rules</em></li>
     <li><b>3</b><strong>Reviewer</strong><span>Checks the analysts against each other and the skill graph, and gives a confidence score.</span><em>Always rules</em></li>
@@ -124,7 +135,7 @@
   <form method="post" action="/demo" class="decides-demo"><button type="submit" class="btn btn-secondary">Open the demo profiles</button></form>
 </section>
 
-<section class="closing" aria-labelledby="closing-title">
+<section class="closing reveal" aria-labelledby="closing-title">
   <h2 id="closing-title">Your next chapter starts with one paste.</h2>
   <a href="#bridge" class="btn btn-lg">Paste a goal</a>
 </section>

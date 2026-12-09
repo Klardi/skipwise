@@ -18,7 +18,7 @@ from skipwise.domain.goals import Goal, GoalKind
 from skipwise.domain.levels import SkillLevel
 from skipwise.domain.path import PathStep, build_path, estimate_hours
 from skipwise.domain.profile import KnownSkill, SkillProfile
-from skipwise.domain.skills import Skill
+from skipwise.domain.skills import Skill, SkillId
 from skipwise.services import planner
 from skipwise.services.knowledge import Knowledge
 
@@ -44,6 +44,20 @@ class BridgeInput(BaseModel):
     years: int = Field(default=3, ge=0, le=60)
 
 
+HOURS_PER_WEEK = 6
+"""The pace the preview assumes; the dashboard lets you set your own."""
+
+
+class HeadStart(BaseModel):
+    """One link on the bridge map: a skill you know that shortens a step."""
+
+    model_config = ConfigDict(frozen=True)
+
+    source: str
+    target: str
+    hours_saved: int
+
+
 class BridgePreview(BaseModel):
     """What one paste gives you, computed by the rules alone."""
 
@@ -55,6 +69,7 @@ class BridgePreview(BaseModel):
     analysis: GapAnalysis
     path: tuple[PathStep, ...]
     hours_from_scratch: int  # the same steps with no head start from known skills
+    links: tuple[HeadStart, ...] = ()
 
     @property
     def hours(self) -> int:
@@ -65,8 +80,24 @@ class BridgePreview(BaseModel):
         return max(0, self.hours_from_scratch - self.hours)
 
     @property
-    def head_starts(self) -> tuple[PathStep, ...]:
-        return tuple(step for step in self.path if step.transfer)
+    def hours_per_week(self) -> int:
+        return HOURS_PER_WEEK
+
+    @property
+    def weeks(self) -> int:
+        return -(-self.hours // HOURS_PER_WEEK)  # rounded up
+
+    @property
+    def met_ids(self) -> frozenset[SkillId]:
+        return frozenset(m.skill_id for m in self.analysis.met)
+
+    @property
+    def linked_targets(self) -> frozenset[str]:
+        return frozenset(link.target for link in self.links)
+
+    @property
+    def linked_sources(self) -> frozenset[str]:
+        return frozenset(link.source for link in self.links)
 
     @property
     def is_empty(self) -> bool:
@@ -103,8 +134,8 @@ def preview(given: BridgeInput, kb: Knowledge) -> BridgePreview:
     requirements = () if reading.from_example else reading.requirements
     analysis = analyze_gaps(profile.levels, requirements, GapAdjustments(), kb.graph, kb.pairs)
     path = build_path(analysis.gaps, kb.graph, years_experience=years)
-    scratch = sum(
-        estimate_hours(
+    scratch = {
+        step.skill_id: estimate_hours(
             step.from_level,
             step.target_level,
             has_transfer=False,
@@ -112,6 +143,15 @@ def preview(given: BridgeInput, kb: Knowledge) -> BridgePreview:
             size=kb.graph.get(step.skill_id).size,
         )
         for step in path
+    }
+    links = tuple(
+        HeadStart(
+            source=step.transfer[0].name,
+            target=step.name,
+            hours_saved=scratch[step.skill_id] - step.est_hours,
+        )
+        for step in path
+        if step.transfer
     )
     return BridgePreview(
         kind=kind,
@@ -119,7 +159,32 @@ def preview(given: BridgeInput, kb: Knowledge) -> BridgePreview:
         wanted=tuple(kb.graph.get(r.skill_id) for r in requirements),
         analysis=analysis,
         path=path,
-        hours_from_scratch=scratch,
+        hours_from_scratch=sum(scratch.values()),
+        links=links,
+    )
+
+
+def _parts(skills_text: str) -> list[str]:
+    return [part.strip() for part in skills_text.split(",") if part.strip()]
+
+
+def add_skill(skills_text: str, name: str) -> str:
+    """The skills text with one more skill, unless it is already there."""
+    parts = _parts(skills_text)
+    if name.casefold() not in {p.casefold() for p in parts}:
+        parts.append(name)
+    return ", ".join(parts)
+
+
+def drop_skill(skills_text: str, name: str, kb: Knowledge) -> str:
+    """The skills text without every entry that names the skill, by name or alias."""
+    target = kb.graph.find_by_name(name)
+    if target is None:
+        return skills_text
+    return ", ".join(
+        part
+        for part in _parts(skills_text)
+        if target.id not in skills_named(part, kb.graph, kb.catalog.aliases)
     )
 
 

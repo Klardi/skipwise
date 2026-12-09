@@ -123,13 +123,31 @@ def home(
 
 @router.get("/bridge/preview", response_class=HTMLResponse)
 def bridge_preview(
-    request: Request, kb: KnowledgeDep, form: Annotated[BridgeForm, Query()]
+    request: Request,
+    kb: KnowledgeDep,
+    form: Annotated[BridgeForm, Query()],
+    add: Annotated[str, Query(max_length=80)] = "",
+    drop: Annotated[str, Query(max_length=80)] = "",
 ) -> HTMLResponse:
-    """The plan preview as you type: the rules only, no AI, nothing saved."""
+    """The bridge map as you type: the rules only, no AI, nothing saved.
+
+    `add` and `drop` come from clicking a skill on the map ("I know this", "I don't");
+    the answer then also replaces the skills box, out of band.
+    """
+    skills = form.skills
+    if add:
+        skills = bridge.add_skill(skills, add)
+    if drop:
+        skills = bridge.drop_skill(skills, drop, kb)
+    given = form.model_copy(update={"skills": skills})
     return templates.TemplateResponse(
         request,
         "partials/_bridge.html",
-        {"preview": bridge.preview(form, kb), "form": form},
+        {
+            "preview": bridge.preview(given, kb),
+            "form": given,
+            "skills_changed": skills != form.skills,
+        },
     )
 
 

@@ -15,9 +15,12 @@ class Example(BaseModel):
     years: int
 
     @property
+    def query_href(self) -> str:
+        return "/?" + urlencode({"goal": self.goal, "skills": self.skills, "years": self.years})
+
+    @property
     def href(self) -> str:
-        query = urlencode({"goal": self.goal, "skills": self.skills, "years": self.years})
-        return f"/?{query}#bridge"
+        return f"{self.query_href}#bridge"
 
 
 class Journey(BaseModel):

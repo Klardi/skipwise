@@ -1,69 +1,114 @@
-{# The landing page's live preview (D27): rules only, nothing saved. #}
+{# The landing page's bridge map (D27, D29): rules only, nothing saved. Clicking a skill
+   says "I know this" or "I don't" and redraws the map; the skills box follows, out of band. #}
+{% if skills_changed %}
+<input id="skills-input" name="skills" maxlength="2000" value="{{ form.skills }}" placeholder="e.g. PHP, Laravel, MySQL, Docker" hx-swap-oob="true">
+{% endif %}
+{% macro redraw(key, name) -%}
+hx-get="/bridge/preview" hx-include="#bridge-form" hx-vals='{{ {key: name}|tojson }}' hx-target="#bridge-preview" hx-indicator="#bridge-preview"
+{%- endmacro %}
 {% if not preview or preview.is_empty %}
-<div class="bridge-empty">
-  <span class="empty-state-icon" aria-hidden="true">✦</span>
-  <h3>{% if form.goal %}No skills recognised yet{% else %}Your preview appears here as you type{% endif %}</h3>
+<div class="map-empty">
+  <div class="ghost-map" aria-hidden="true">
+    <span class="ghost-node">PHP</span><span class="ghost-beam"></span><span class="ghost-node">Go</span>
+    <span class="ghost-node">React</span><span class="ghost-beam"></span><span class="ghost-node">SwiftUI</span>
+    <span class="ghost-node">WordPress</span><span class="ghost-beam"></span><span class="ghost-node">Shopify</span>
+  </div>
   {% if form.goal %}
-  <p>Name a tool, platform, language or role, e.g. “Shopify developer”, “SwiftUI”, “move to Go”.</p>
+  <h3>No skill recognised yet</h3>
+  <p>Name a tool, platform, language or role: “Shopify developer”, “SwiftUI”, “move to Go”.</p>
   {% else %}
-  <ul class="bridge-will">
-    <li>What the goal asks for, and what you already have</li>
-    <li>What carries over from the skills you know</li>
-    <li>The first steps, with hours</li>
-  </ul>
+  <h3>Your bridge appears here as you type</h3>
+  <p>Paste a goal above, or pick one of the examples.</p>
   {% endif %}
 </div>
 {% else %}
-{% set met_ids = preview.analysis.met|map(attribute="skill_id")|list %}
-<div class="bridge-result">
-  <dl class="bridge-numbers">
-    <div><dt>Path</dt><dd>{{ preview.hours }}<small> h</small></dd></div>
-    <div><dt>Steps</dt><dd>{{ preview.path|length }}</dd></div>
-    <div class="{% if preview.hours_saved %}bridge-saved{% endif %}"><dt>Saved by what you know</dt><dd>{{ preview.hours_saved }}<small> h</small></dd></div>
+<div class="map-result">
+  <dl class="map-stats">
+    <div>
+      <dt>Your path</dt>
+      <dd><span class="countup" style="--to: {{ preview.hours }}" aria-hidden="true"></span><span class="sr-only">{{ preview.hours }}</span><small> h</small></dd>
+    </div>
+    <div>
+      <dt>At {{ preview.hours_per_week }} h a week</dt>
+      <dd><span class="countup" style="--to: {{ preview.weeks }}" aria-hidden="true"></span><span class="sr-only">{{ preview.weeks }}</span><small> weeks</small></dd>
+    </div>
+    <div class="{% if preview.hours_saved %}stat-saved{% endif %}">
+      <dt>Saved by what you know</dt>
+      <dd><span class="countup" style="--to: {{ preview.hours_saved }}" aria-hidden="true"></span><span class="sr-only">{{ preview.hours_saved }}</span><small> h</small></dd>
+    </div>
   </dl>
 
-  <div class="bridge-row">
-    <h3>The goal asks for <small>({{ preview.kind.value }} goal)</small></h3>
-    <ul class="chips">
-      {% for s in preview.wanted %}
-      <li class="chip{% if s.id in met_ids %} chip-ok{% endif %}">{% if s.id in met_ids %}✓ {% endif %}{{ s.name }}</li>
-      {% endfor %}
-    </ul>
-  </div>
+  <div class="map">
+    <div class="map-col">
+      <h3>You know</h3>
+      <div class="nodes">
+        {% for s in preview.known %}
+        <button type="button" class="map-node{% if s.name in preview.linked_sources %} node-source{% endif %}{% if s.id in preview.met_ids %} node-met{% endif %}"
+          {{ redraw("drop", s.name) }} title="Click if you don't know {{ s.name }}">
+          {{ s.name }}<span class="node-act" aria-label="remove">×</span>
+        </button>
+        {% else %}
+        <p class="map-hint">Type the skills you know to see what carries over.</p>
+        {% endfor %}
+      </div>
+    </div>
 
-  {% if preview.known %}
-  <div class="bridge-row">
-    <h3>You have</h3>
-    <ul class="chips">
-      {% for s in preview.known %}<li class="chip">{{ s.name }}</li>{% endfor %}
-    </ul>
-  </div>
-  {% endif %}
-
-  {% if preview.head_starts %}
-  <div class="bridge-row">
-    <h3>Head starts</h3>
-    <ul class="chips">
-      {% for step in preview.head_starts[:4] %}
-      <li class="chip chip-bridge">{{ step.name }} <small>from {{ step.transfer[0].name }}</small></li>
+    <div class="map-col map-bridge">
+      <h3>What carries over</h3>
+      {% for link in preview.links %}
+      <div class="link" style="--i: {{ loop.index0 }}">
+        <span class="link-end">{{ link.source }}</span>
+        <span class="beam"><b>−{{ link.hours_saved }} h</b></span>
+        <span class="link-end link-to">{{ link.target }}</span>
+      </div>
+      {% else %}
+      <p class="map-hint">{% if preview.known %}None of your skills shortens these steps yet. Everything here is new ground.{% else %}Add what you know: the links show which steps get shorter.{% endif %}</p>
       {% endfor %}
-    </ul>
+    </div>
+
+    <div class="map-col">
+      <h3>The goal asks for <small>{{ preview.kind.value }} goal</small></h3>
+      <div class="nodes">
+        {% for s in preview.wanted %}
+        {% if s.id in preview.met_ids %}
+        <span class="map-node node-met">✓ {{ s.name }}</span>
+        {% else %}
+        <button type="button" class="map-node{% if s.name in preview.linked_targets %} node-linked{% else %} node-new{% endif %}"
+          {{ redraw("add", s.name) }} title="Click if you already know {{ s.name }}">
+          {{ s.name }}<span class="node-act" aria-label="I know this">+</span>
+        </button>
+        {% endif %}
+        {% endfor %}
+      </div>
+      <p class="map-tip">Click a skill to say you know it, or that you don't.</p>
+    </div>
   </div>
-  {% endif %}
 
   {% if preview.path %}
-  <div class="bridge-row">
-    <h3>First steps</h3>
-    <ol class="bridge-steps">
-      {% for step in preview.path[:5] %}
-      <li><span>{{ step.name }}</span><small>{{ step.est_hours }} h</small></li>
+  <div class="road-wrap">
+    <h3>The road</h3>
+    <ol class="road">
+      {% for step in preview.path[:8] %}
+      <li style="--h: {{ step.est_hours }}; --i: {{ loop.index0 }}" class="{% if step.transfer %}road-boost{% endif %}">
+        <span class="road-dot" aria-hidden="true"></span>
+        <strong>{{ step.name }}</strong>
+        <small>{{ step.est_hours }} h{% if step.transfer %} · from {{ step.transfer[0].name }}{% endif %}</small>
+      </li>
       {% endfor %}
-      {% if preview.path|length > 5 %}<li class="muted"><span>and {{ preview.path|length - 5 }} more</span></li>{% endif %}
+      {% if preview.path|length > 8 %}<li class="road-more" style="--h: 1"><strong>+{{ preview.path|length - 8 }} more</strong></li>{% endif %}
+      <li class="road-flag" aria-label="Goal reached"><span aria-hidden="true">🏁</span></li>
     </ol>
   </div>
   {% else %}
-  <p class="bridge-ready">You already meet everything this goal names. Start a plan to check the levels.</p>
+  <p class="map-ready">✓ You already meet everything this goal names. Start a plan to check the levels.</p>
   {% endif %}
-  <p class="source-note"><span class="badge badge-rules">Rules</span> A quick preview from the rules, with your skills counted as Working level. Starting runs the full analysis.</p>
+
+  <div class="map-legend" aria-label="What the colours mean">
+    <span><i class="lg-source"></i>gives a head start</span>
+    <span><i class="lg-met"></i>you already have it</span>
+    <span><i class="lg-linked"></i>shorter thanks to what you know</span>
+    <span><i class="lg-new"></i>new ground</span>
+  </div>
+  <p class="source-note"><span class="badge badge-rules">Rules</span> A quick preview with your skills counted as Working level. “Start my plan” saves it on this computer and runs the full analysis: three AI analysts and a rule-based reviewer, or the rules alone when the AI is off.</p>
 </div>
 {% endif %}
