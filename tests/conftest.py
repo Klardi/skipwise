@@ -23,6 +23,7 @@ def no_real_api_key() -> Iterator[None]:
         for name in [n for n in os.environ if n.startswith("SKIPWISE_")]:
             patch.delenv(name)
         patch.setitem(Settings.model_config, "env_file", None)
+        patch.setenv("SKIPWISE_ALLOWED_HOSTS", '["127.0.0.1", "localhost", "testserver"]')
         yield
 
 

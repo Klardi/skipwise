@@ -89,3 +89,5 @@ One line per idiom that differs from JS or PHP, added in the commit that first u
 - `case anthropic.APIStatusError(status_code=status):` matches a class *and* pulls out an attribute in one step; PHP's `match` can only compare values, so you'd need `instanceof` plus a read.
 - `os.open(path, flags, 0o600)` then `os.replace(temp, path)` writes a file with owner-only permissions and swaps it in atomically, like PHP's `rename()` over a temp file, but with the mode set at creation instead of a later `chmod()`.
 - `SecretStr` hides a value in `repr`, logs and errors (`**********`) until you call `.get_secret_value()`; PHP 8.2's `#[\SensitiveParameter]` does the same for stack traces only.
+- `with threading.Lock():` serialises a critical section across the server's worker threads; PHP-FPM runs one request per process, so it has no equivalent, and Node's single thread rarely needs one.
+- `tempfile.mkstemp(dir=...)` creates a uniquely named file with mode 0600 and `O_EXCL`, so nothing that already sits at that path (a leftover or a symlink) is ever written through; PHP's `tempnam()` is the closest match.

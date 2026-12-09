@@ -7,6 +7,7 @@ leaves the server: views carry only its last four characters.
 
 import logging
 import os
+import tempfile
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Literal
@@ -102,9 +103,11 @@ def remove_key(settings: Settings) -> Settings:
 def set_behaviour(
     settings: Settings, *, enabled: bool, model: ModelName, verify: Verifier
 ) -> Settings:
-    """Turn the AI on or off and pick the model; a new model is checked against the key."""
+    """Turn the AI on or off and pick the model. Whenever the result is a model the key has
+    not been checked with (a new model, or the AI just turned on), it is checked first."""
     key = settings.anthropic_api_key
-    if enabled and key is not None and model != settings.llm_model:
+    newly_used = model != settings.llm_model or not settings.llm_enabled
+    if enabled and key is not None and newly_used:
         check = verify(key, model)
         if not check.ok:
             raise KeyRejectedError(check.reason)
@@ -116,7 +119,9 @@ def set_behaviour(
 def write_env(path: Path, updates: Mapping[str, str | None]) -> None:
     """Set (or, for None, delete) variables in a .env file, keeping every other line.
 
-    The file is replaced atomically and readable only by its owner.
+    The new content goes to a fresh temp file (created owner-only and exclusively, so no
+    leftover file or symlink can receive the key), is flushed to disk, then atomically
+    replaces the old file.
     """
     lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
     written: set[str] = set()
@@ -130,12 +135,16 @@ def write_env(path: Path, updates: Mapping[str, str | None]) -> None:
             if (value := updates[name]) is not None:
                 out.append(f"{name}={value}")
     out += [f"{n}={v}" for n, v in updates.items() if n not in written and v is not None]
-    temp = path.with_name(f".{path.name}.tmp")
-    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as file:
-        file.write("\n".join(out) + "\n" if out else "")
-    os.replace(temp, path)
-    path.chmod(0o600)
+    fd, temp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")  # 0600, exclusive
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as file:
+            file.write("\n".join(out) + "\n" if out else "")
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(temp, path)
+    except BaseException:
+        Path(temp).unlink(missing_ok=True)
+        raise
 
 
 def _var_name(line: str) -> str | None:

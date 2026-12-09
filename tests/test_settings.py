@@ -2,6 +2,7 @@
 
 import logging
 import stat
+import threading
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -81,7 +82,6 @@ def test_write_env_is_owner_only_and_drops_duplicates(tmp_path: Path) -> None:
     write_env(path, {KEY_VAR: NEW_KEY})
     assert path.read_text() == f"{KEY_VAR}={NEW_KEY}\n"
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
-    assert not (tmp_path / ".env.tmp").exists()
 
 
 @pytest.mark.parametrize(
@@ -194,19 +194,83 @@ def test_plain_form_posts_redirect_back_to_settings(web: TestClient) -> None:
 
 
 @pytest.mark.parametrize(
-    ("client", "base"),
+    ("client", "base", "status"),
     [
-        (("192.168.1.20", 50000), BASE),  # another machine on the network
-        (LOCAL, "http://attacker.example:8000"),  # DNS rebinding: a foreign Host header
+        (("192.168.1.20", 50000), BASE, 403),  # another machine on the network
+        (LOCAL, "http://attacker.example:8000", 400),  # DNS rebinding: refused by host check
     ],
 )
 def test_settings_answer_only_on_this_machine(
-    env_file: Path, client: tuple[str, int], base: str
+    env_file: Path, client: tuple[str, int], base: str, status: int
 ) -> None:
     with make_client(env_file, client=client, base=base) as web:
-        assert web.get("/settings").status_code == 403
-        assert web.post("/settings/key/remove").status_code == 403
+        assert web.get("/settings").status_code == status
+        assert web.post("/settings/key/remove").status_code == status
     assert KEY_VAR in env_file.read_text()
+
+
+def test_a_foreign_host_name_is_refused_on_every_page(env_file: Path) -> None:
+    """DNS rebinding: a page on attacker.example that resolves to 127.0.0.1 sends its own
+    name as Host, and passes the same-origin check, so the host name itself must be checked."""
+    with make_client(env_file, base="http://attacker.example:8000") as web:
+        assert web.get("/").status_code == 400
+        assert web.post("/demo").status_code == 400
+        assert web.post("/agent/simulate", data={"mode": "timeout", "back": "/"}).status_code == 400
+
+
+def test_concurrent_settings_changes_do_not_undo_each_other(
+    web: TestClient, env_file: Path
+) -> None:
+    """A slow key check and a model change at once: both survive, in memory and in .env."""
+    started, release = threading.Event(), threading.Event()
+
+    def slow_verify(key: SecretStr, _model: str) -> KeyCheck:
+        if key.get_secret_value() == NEW_KEY:
+            started.set()
+            release.wait(5)
+        return KeyCheck(ok=True, reason="ok")
+
+    web.app.state.verify_key = slow_verify  # type: ignore[attr-defined]
+    saving = threading.Thread(
+        target=lambda: web.post("/settings/key", data={"api_key": NEW_KEY}, headers=HX)
+    )
+    saving.start()
+    started.wait(5)
+    changing = threading.Thread(
+        target=lambda: web.post(
+            "/settings/ai", data={"enabled": "true", "model": "claude-sonnet-5-5"}, headers=HX
+        )
+    )
+    changing.start()
+    changing.join(0.5)  # give the model change time to run (or, with the lock, to queue)
+    release.set()
+    saving.join(5)
+    changing.join(5)
+    state = web.app.state.settings  # type: ignore[attr-defined]
+    assert state.anthropic_api_key.get_secret_value() == NEW_KEY
+    assert state.llm_model == "claude-sonnet-5-5"
+    text = env_file.read_text()
+    assert f"{KEY_VAR}={NEW_KEY}" in text
+    assert "SKIPWISE_LLM_MODEL=claude-sonnet-5-5" in text
+
+
+def test_turning_the_ai_on_checks_a_model_chosen_while_it_was_off(web: TestClient) -> None:
+    web.post("/settings/ai", data={"model": "claude-haiku-5-5"}, headers=HX)  # off: no check
+    refused = web.post(
+        "/settings/ai", data={"enabled": "true", "model": "claude-haiku-5-5"}, headers=HX
+    )
+    assert refused.status_code == 400  # the fake key check refuses Haiku
+
+
+def test_write_env_ignores_a_leftover_temp_file(tmp_path: Path) -> None:
+    path = tmp_path / ".env"
+    leftover = tmp_path / ".env.tmp"
+    leftover.write_text("old")
+    leftover.chmod(0o644)
+    write_env(path, {KEY_VAR: NEW_KEY})
+    assert leftover.read_text() == "old"  # never reused, so it never receives the key
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert [p.name for p in tmp_path.iterdir() if p.name.startswith(".env.")] == [".env.tmp"]
 
 
 def test_another_site_cannot_post_to_settings(web: TestClient, env_file: Path) -> None:

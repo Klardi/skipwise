@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     database_url: str = f"sqlite:///{PROJECT_ROOT / 'skipwise.db'}"
     skills_path: Path = PROJECT_ROOT / "skills.json"
     log_level: LogLevel = "INFO"
+    # Host names the app answers to. Loopback only, so a page on another site that
+    # resolves its name to 127.0.0.1 (DNS rebinding) is refused. Add a name to serve on a LAN.
+    allowed_hosts: list[str] = ["127.0.0.1", "localhost", "[::1]"]
 
     # The agent feature (D17). With no key the app runs fully on its deterministic fallbacks.
     anthropic_api_key: SecretStr | None = Field(None, validation_alias="ANTHROPIC_API_KEY")
