@@ -24,7 +24,7 @@ from skipwise.agent.llm import (
     ask,
     connect,
 )
-from skipwise.agent.schemas import KitSource
+from skipwise.agent.schemas import BuildKit, KitSource
 from skipwise.db.repository import create_tables, make_engine
 from skipwise.domain.goals import Goal, GoalKind
 from skipwise.domain.levels import SkillLevel
@@ -356,3 +356,54 @@ def test_templates_load_from_package_data(kb: Knowledge) -> None:
     assert Path(kb.templates.data.prompt).name  # loaded, non-empty
     assert kb.templates.category_for("PostgreSQL") == "database"  # through its root, SQL
     assert kb.templates.category_for("Jira") == "general"
+
+
+def test_an_answer_a_little_over_a_limit_is_trimmed_not_thrown_away() -> None:
+    """maxLength and maxItems reach the model only as hints; one overrun keeps the rest."""
+    long_title = "A" * 150
+    answer = ask(
+        FakeLlm(ok({**KIT, "title": long_title, "checklist": [f"Check {i}?" for i in range(11)]})),
+        system="s",
+        user="u",
+        output=BuildKit,
+    ).value
+    assert len(answer.title) == 100
+    assert answer.title.endswith("…")
+    assert len(answer.checklist) == 8
+    assert answer.project == KIT["project"]
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [{**KIT, "checklist": ["only one?"]}, {k: v for k, v in KIT.items() if k != "prompt"}],
+)
+def test_real_shape_errors_still_fail(broken: dict[str, Any]) -> None:
+    with pytest.raises(LlmError) as error:
+        ask(FakeLlm(ok(broken)), system="s", user="u", output=BuildKit)
+    assert error.value.kind is FailureKind.INVALID_OUTPUT
+
+
+def test_text_that_is_not_json_is_invalid_output() -> None:
+    raw = RawCompletion(text="Sure! Here is", stop_reason="end_turn", model=MODEL)
+    with pytest.raises(LlmError, match="not JSON"):
+        ask(FakeLlm(raw), system="s", user="u", output=BuildKit)
+
+
+class BrokenLlm(FakeLlm):
+    """A client with a bug: it raises something that is not an LlmError."""
+
+    @override
+    def complete_json(
+        self, *, system: str, user: str, schema: dict[str, Any], max_tokens: int
+    ) -> RawCompletion:
+        raise RuntimeError("bug in the client")
+
+
+def test_an_unexpected_client_error_still_ends_in_the_fallback(
+    session: Session, kb: Knowledge, profile_id: int
+) -> None:
+    with pytest.raises(LlmError, match="failed unexpectedly"):
+        ask(BrokenLlm(), system="s", user="u", output=BuildKit)
+    result = coach.kit_for_step(session, kb, BrokenLlm(), profile_id, FASTAPI).result
+    assert result.source is KitSource.FALLBACK
+    assert "failed unexpectedly" in result.reason

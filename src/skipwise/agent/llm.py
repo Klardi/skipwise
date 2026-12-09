@@ -1,5 +1,6 @@
 """The one door to the LLM: a raw JSON completion, then validation into a Pydantic model."""
 
+import json
 import logging
 import time
 from enum import StrEnum
@@ -64,20 +65,59 @@ class Answer[M: BaseModel](BaseModel):
     seconds: float
 
 
+def fit_to_schema(data: Any, output: type[BaseModel]) -> Any:
+    """Trim text and lists the model made longer than the schema allows.
+
+    Structured outputs pass `maxLength` and `maxItems` to the model only as hints, so a
+    good answer can overrun one limit by a few words. Trimming keeps the rest of it;
+    missing fields, wrong types and too few items still fail validation.
+    """
+    schema = output.model_json_schema()
+    return _fit(data, schema, schema.get("$defs", {}))
+
+
+def _fit(data: Any, schema: dict[str, Any], defs: dict[str, Any]) -> Any:
+    if ref := schema.get("$ref"):
+        return _fit(data, defs[ref.rsplit("/", 1)[-1]], defs)
+    for option in schema.get("anyOf", ()):
+        if option.get("type") != "null" and data is not None:
+            return _fit(data, option, defs)
+    match data:
+        case str() if (limit := schema.get("maxLength")) and len(data) > limit:
+            return data[: limit - 1].rstrip() + "…"
+        case list():
+            limit = schema.get("maxItems", len(data))
+            items = schema.get("items") or {}
+            return [_fit(item, items, defs) for item in data[:limit]]
+        case dict():
+            props = schema.get("properties", {})
+            return {key: _fit(value, props.get(key, {}), defs) for key, value in data.items()}
+        case _:
+            return data
+
+
 def ask[M: BaseModel](
     llm: JsonLlm, *, system: str, user: str, output: type[M], max_tokens: int = 8000
 ) -> Answer[M]:
     """Ask for JSON matching `output`, and validate it. Raises LlmError on any problem."""
     started = time.perf_counter()
-    raw = llm.complete_json(
-        system=system, user=user, schema=transform_schema(output), max_tokens=max_tokens
-    )
+    try:
+        raw = llm.complete_json(
+            system=system, user=user, schema=transform_schema(output), max_tokens=max_tokens
+        )
+    except LlmError:
+        raise
+    except Exception as error:  # a bug in a client must still end in a fallback, not a 500
+        logger.exception("unexpected error from the LLM client")
+        raise LlmError(FailureKind.API_ERROR, "the AI client failed unexpectedly") from error
     if raw.stop_reason == "refusal":
         raise LlmError(FailureKind.REFUSED, "the model declined this request")
     if raw.stop_reason == "max_tokens":
         raise LlmError(FailureKind.INVALID_OUTPUT, "the answer was cut off before it ended")
     try:
-        value = output.model_validate_json(raw.text)
+        value = output.model_validate(fit_to_schema(json.loads(raw.text), output))
+    except json.JSONDecodeError as error:
+        raise LlmError(FailureKind.INVALID_OUTPUT, "the answer was not JSON") from error
     except ValidationError as error:
         fields = sorted({".".join(str(p) for p in e["loc"]) or "answer" for e in error.errors()})
         raise LlmError(
@@ -141,6 +181,8 @@ class AnthropicLlm(JsonLlm):
             ) from error
         except anthropic.APIConnectionError as error:
             raise LlmError(FailureKind.API_ERROR, "could not reach the API") from error
+        except anthropic.APIError as error:  # any other SDK error, e.g. a malformed response
+            raise LlmError(FailureKind.API_ERROR, "the API gave an unexpected answer") from error
         text = "".join(block.text for block in message.content if block.type == "text")
         return RawCompletion(text=text, stop_reason=message.stop_reason, model=message.model)
 
