@@ -159,10 +159,10 @@ def parse_goal_catalog(
         )
         for raw in _RAW_PRESETS.validate_json(presets_json)
     ]
-    aliases = {
+    aliases = {alias: skill.id for skill in graph for alias in skill.aliases} | {
         alias: _resolve(name, graph, f"alias {alias!r}")
         for alias, name in _RawAliases.model_validate_json(aliases_json).aliases.items()
-    }
+    }  # the curated file wins over the extension's aliases
     return GoalCatalog(presets, aliases)
 
 

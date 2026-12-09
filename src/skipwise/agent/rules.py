@@ -90,26 +90,53 @@ EVERYDAY_WORDS = frozenset({"Design", "Mobile", "Bootstrap", "Oracle"})
 """Skill names that are also everyday words: they count only when capitalised as here."""
 
 
-def phrases(graph: SkillGraph, aliases: Mapping[str, SkillId]) -> list[tuple[str, SkillId, int]]:
-    """Every name and alias to look for, longest first.
+type Phrase = tuple[re.Pattern[str], SkillId]
+
+MID_SENTENCE = r"(?<=[\w,;:)]\s)"
+"""Only after a word and a space: "Make sure..." opening a sentence is not the tool Make."""
+
+
+def _pattern(phrase: str, *, any_case: bool, mid_sentence: bool = False) -> re.Pattern[str]:
+    start = MID_SENTENCE if mid_sentence else ""
+    flags = re.IGNORECASE if any_case else 0
+    return re.compile(rf"{start}(?<![\w.]){re.escape(phrase)}(?!\w)", flags)
+
+
+def phrases(graph: SkillGraph, aliases: Mapping[str, SkillId]) -> list[Phrase]:
+    """A pattern for every name and alias to look for, longest first.
 
     Skill names match in any case, except everyday words ("design the API" is not Design).
-    Aliases are case-sensitive, so "Go" counts and "go" does not.
+    Names that are ordinary English (Make, Unity, Swift) must also be capitalised and not
+    open a sentence. Aliases are case-sensitive, so "Go" counts and "go" does not.
+    Categories are never looked for: nobody learns "Backend Development" as one step.
     """
-    found = [(s.name, s.id, 0 if s.name in EVERYDAY_WORDS else re.IGNORECASE) for s in graph] + [
-        (alias, skill_id, 0) for alias, skill_id in aliases.items()
+    skills = [s for s in graph if not s.is_category]
+    learnable = {s.id for s in skills}
+    found = [
+        (
+            s.name,
+            _pattern(
+                s.name,
+                any_case=not (s.name in EVERYDAY_WORDS or s.ordinary_word),
+                mid_sentence=s.ordinary_word,
+            ),
+            s.id,
+        )
+        for s in skills
+    ] + [
+        (alias, _pattern(alias, any_case=False), skill_id)
+        for alias, skill_id in aliases.items()
+        if skill_id in learnable
     ]
-    return sorted(found, key=lambda p: len(p[0]), reverse=True)
+    found.sort(key=lambda p: len(p[0]), reverse=True)
+    return [(pattern, skill_id) for _, pattern, skill_id in found]
 
 
-def _mentions(
-    sentence: str, wanted: list[tuple[str, SkillId, int]]
-) -> Iterator[tuple[SkillId, int]]:
+def _mentions(sentence: str, wanted: list[Phrase]) -> Iterator[tuple[SkillId, int]]:
     """Skills named in a sentence, with where each is named; longer names win overlaps."""
     taken: list[tuple[int, int]] = []
     seen: set[SkillId] = set()
-    for phrase, skill_id, flags in wanted:
-        pattern = re.compile(rf"(?<![\w.]){re.escape(phrase)}(?!\w)", flags)
+    for pattern, skill_id in wanted:
         for match in pattern.finditer(sentence):
             span = match.span()
             if any(span[0] < end and start < span[1] for start, end in taken):
@@ -120,7 +147,7 @@ def _mentions(
                 yield skill_id, span[0]
 
 
-def _leaving_ids(text: str, wanted: list[tuple[str, SkillId, int]]) -> set[SkillId]:
+def _leaving_ids(text: str, wanted: list[Phrase]) -> set[SkillId]:
     return {sid for m in LEAVING.finditer(text) for sid, _ in _mentions(m.group("old"), wanted)}
 
 

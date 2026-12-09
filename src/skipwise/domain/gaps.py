@@ -131,9 +131,9 @@ def effective_requirements(
     adjustments: GapAdjustments,
     graph: SkillGraph,
 ) -> tuple[EffectiveRequirement, ...]:
-    """Goal and added skills, plus their graph ancestors as prerequisites, minus removed ones.
+    """Goal and added skills, plus their prerequisites (D24), minus removed ones.
 
-    Removing a skill also stops the walk up to its own ancestors from that branch. A skill
+    Removing a skill also stops the walk through it to its own prerequisites. A skill
     the goal (or the user) asks for directly keeps that origin and reason, even when it is
     also a prerequisite of another skill. `needed_for` names every asked-for skill that
     depends on it.
@@ -154,9 +154,7 @@ def effective_requirements(
     prerequisites: list[SkillRequirement] = []
     for req, _ in direct:
         name = graph.get(req.skill_id).name
-        for ancestor in graph.ancestors(req.skill_id):
-            if ancestor.id in adjustments.removed:
-                break
+        for ancestor in graph.prerequisites(req.skill_id, skip=adjustments.removed):
             if name not in dependents[ancestor.id]:
                 dependents[ancestor.id].append(name)
             prerequisites.append(

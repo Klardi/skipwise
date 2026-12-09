@@ -74,11 +74,11 @@ def transfer_sources(
     """
     candidates: dict[SkillId, TransferVia] = {}
     parent = graph.parent(skill_id)
-    if parent is not None:
+    if parent is not None and not parent.is_category:  # a category is a bucket, not a kinship
         for sibling in graph.children(parent.id):
             if sibling.id != skill_id:
                 candidates[sibling.id] = TransferVia.SIBLING
-    for other in pairs.get(skill_id, frozenset()):
+    for other in pairs.get(skill_id, frozenset()) | graph.related(skill_id):
         candidates[other] = TransferVia.CROSS_STACK
 
     sources = [

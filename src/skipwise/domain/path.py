@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict
 
 from skipwise.domain.gaps import GapOrigin, SkillGap, join_names
 from skipwise.domain.levels import HOURS_TO_REACH, KnownLevel, SkillLevel
-from skipwise.domain.skills import SkillGraph, SkillId
+from skipwise.domain.skills import SkillGraph, SkillId, SkillSize
 from skipwise.domain.transfer import TransferSource
 
 TRANSFER_DISCOUNT = 0.6
@@ -55,17 +55,26 @@ def base_hours(from_level: int, target_level: int) -> int:
 
 
 def estimate_hours(
-    from_level: int, target_level: int, *, has_transfer: bool, years_experience: int
+    from_level: int,
+    target_level: int,
+    *,
+    has_transfer: bool,
+    years_experience: int,
+    size: SkillSize = SkillSize.MEDIUM,
 ) -> int:
-    """Base hours, cut for transfer and experience, never below one hour."""
-    factor = experience_factor(years_experience) * (TRANSFER_DISCOUNT if has_transfer else 1.0)
+    """Base hours scaled by the skill's size, cut for transfer and experience, at least 1."""
+    factor = (
+        size.factor
+        * experience_factor(years_experience)
+        * (TRANSFER_DISCOUNT if has_transfer else 1.0)
+    )
     return max(1, round(base_hours(from_level, target_level) * factor))
 
 
 def build_path(
     gaps: Sequence[SkillGap], graph: SkillGraph, *, years_experience: int = 0
 ) -> tuple[PathStep, ...]:
-    """Order gaps so every skill comes after its ancestors that are also in the path.
+    """Order gaps so every skill comes after its prerequisites that are also in the path.
 
     Among steps unlocked at the same time, the shortest comes first: early wins keep
     learners going, and head starts from known skills make steps shorter.
@@ -82,9 +91,16 @@ def build_path(
                 gap.target_level,
                 has_transfer=bool(gap.transfer),
                 years_experience=years_experience,
+                size=graph.get(gap.skill_id).size,
             ),
-            base_hours=base_hours(gap.current_level, gap.target_level),
-            requires=tuple(a.id for a in graph.ancestors(gap.skill_id) if a.id in in_path),
+            base_hours=max(
+                1,
+                round(
+                    base_hours(gap.current_level, gap.target_level)
+                    * graph.get(gap.skill_id).size.factor
+                ),
+            ),
+            requires=tuple(a.id for a in graph.prerequisites(gap.skill_id) if a.id in in_path),
             transfer=gap.transfer,
             reason=gap.reason,
             origin=gap.origin,
