@@ -1,10 +1,15 @@
 """Form bodies posted by the pages, validated before any use case runs."""
 
-from pydantic import BaseModel, ConfigDict, Field
+import re
+
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 from skipwise.agent.llm import FailureMode
 from skipwise.domain.goals import GoalKind
 from skipwise.domain.levels import KnownLevel
+from skipwise.services.connection import ModelName
+
+KEY_CHARS = re.compile(r"[A-Za-z0-9_-]+")
 
 
 class _Form(BaseModel):
@@ -42,3 +47,21 @@ class SimulateForm(_Form):
     mode: FailureMode
     # Where to go back to without JavaScript: a local path only, never //other-host.
     back: str = Field(default="/", max_length=200, pattern=r"^/([^/].*)?$")
+
+
+class KeyForm(_Form):
+    """A new API key: one token of safe characters, so it can never break the .env file."""
+
+    api_key: SecretStr = Field(min_length=20, max_length=300)
+
+    @field_validator("api_key")
+    @classmethod
+    def one_safe_token(cls, key: SecretStr) -> SecretStr:
+        if not KEY_CHARS.fullmatch(key.get_secret_value()):
+            raise ValueError("letters, digits, '-' and '_' only")  # never echo the key
+        return key
+
+
+class BehaviourForm(_Form):
+    enabled: bool = False  # an unticked checkbox sends nothing
+    model: ModelName

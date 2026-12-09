@@ -21,6 +21,7 @@ class Settings(BaseSettings):
         env_prefix="SKIPWISE_", env_file=PROJECT_ROOT / ".env", extra="ignore"
     )
 
+    env_path: Path = PROJECT_ROOT / ".env"  # where the Settings page writes (D22)
     database_url: str = f"sqlite:///{PROJECT_ROOT / 'skipwise.db'}"
     skills_path: Path = PROJECT_ROOT / "skills.json"
     log_level: LogLevel = "INFO"

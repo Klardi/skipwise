@@ -11,15 +11,19 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from skipwise.agent.llm import AnthropicLlm, FailureMode, connect
+from skipwise.agent.keys import verify_key
+from skipwise.agent.llm import AnthropicLlm, FailureMode
 from skipwise.config import Settings, get_settings
 from skipwise.db.repository import ProfileNotFoundError, create_tables, make_engine
 from skipwise.domain.progress import StepNotFoundError
 from skipwise.domain.skills import UnknownSkillError
 from skipwise.logs import configure_logging
+from skipwise.services.connection import KeyRejectedError, llm_for
 from skipwise.services.knowledge import load_knowledge
 from skipwise.services.planner import NoGoalError
+from skipwise.web.deps import NotLocalError
 from skipwise.web.routes import is_htmx, router, templates
+from skipwise.web.settings import router as settings_router
 
 logger = logging.getLogger(__name__)
 
@@ -56,12 +60,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         create_tables(app.state.engine)
         app.state.knowledge = load_knowledge(settings.skills_path)
         app.state.settings = settings
-        app.state.llm = connect(
-            settings.anthropic_api_key,
-            enabled=settings.llm_enabled,
-            model=settings.llm_model,
-            timeout=settings.llm_timeout_seconds,
-            max_retries=settings.llm_max_retries,
+        app.state.llm = llm_for(settings)
+        app.state.verify_key = lambda key, model: verify_key(
+            key, model=model, timeout=settings.llm_timeout_seconds
         )
         app.state.failure_mode = FailureMode.OFF
         logger.info(
@@ -76,6 +77,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Skipwise", lifespan=lifespan)
     app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
     app.include_router(router)
+    app.include_router(settings_router)
 
     @app.middleware("http")
     async def refuse_cross_site_posts(
@@ -98,6 +100,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(NoGoalError)
     async def no_goal(request: Request, _exc: NoGoalError) -> HTMLResponse:
         return _error(request, "Set a goal first: there is nothing to analyse yet.", 400)
+
+    @app.exception_handler(NotLocalError)
+    async def not_local(request: Request, _exc: NotLocalError) -> HTMLResponse:
+        logger.warning("refused a settings request from outside this machine")
+        return _error(request, "Settings can only be opened on the computer running Skipwise.", 403)
+
+    @app.exception_handler(KeyRejectedError)
+    async def key_rejected(request: Request, exc: KeyRejectedError) -> HTMLResponse:
+        return _error(request, f"Not saved: {exc}. Nothing was changed.", 400)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_input(request: Request, exc: RequestValidationError) -> HTMLResponse:

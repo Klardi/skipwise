@@ -1,14 +1,22 @@
-"""Request dependencies: the database session, the reference data and the LLM."""
+"""Request dependencies: the database session, the reference data, the LLM and guards."""
 
 from collections.abc import Iterator
 from typing import Annotated
+from urllib.parse import urlsplit
 
 from fastapi import Depends, Request
 from pydantic import BaseModel, ConfigDict
 from sqlmodel import Session
 
 from skipwise.agent.llm import AnthropicLlm, FailureMode, JsonLlm, SimulatedLlm
+from skipwise.services.connection import Verifier
 from skipwise.services.knowledge import Knowledge
+
+LOOPBACK = frozenset({"127.0.0.1", "::1", "localhost"})
+
+
+class NotLocalError(PermissionError):
+    """A settings request that did not come from this machine, by this machine's name."""
 
 
 def get_session(request: Request) -> Iterator[Session]:
@@ -53,6 +61,25 @@ def agent_status(request: Request) -> AgentStatus:
     )
 
 
+def require_local(request: Request) -> None:
+    """Settings may be read and changed only from this machine (D23).
+
+    Both the client address and the Host header must be loopback. The Host check stops DNS
+    rebinding: a page on another site whose name resolves to 127.0.0.1 sends its own name
+    as Host, so the same-origin check alone would let it through.
+    """
+    client = request.client.host if request.client else None
+    host = urlsplit(f"//{request.headers.get('host', '')}").hostname
+    if client not in LOOPBACK or host not in LOOPBACK:
+        raise NotLocalError
+
+
+def get_verifier(request: Request) -> Verifier:
+    verify: Verifier = request.app.state.verify_key
+    return verify
+
+
 SessionDep = Annotated[Session, Depends(get_session)]
 KnowledgeDep = Annotated[Knowledge, Depends(get_knowledge)]
 LlmDep = Annotated[JsonLlm, Depends(get_llm)]
+VerifierDep = Annotated[Verifier, Depends(get_verifier)]

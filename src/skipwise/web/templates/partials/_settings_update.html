@@ -1,0 +1,3 @@
+{# The answer to a settings change: the settings, the top-bar pill and a toast, out of band. #}
+{% with oob = true %}{% include "partials/_ai_settings.html" %}{% include "partials/_agent.html" %}{% endwith %}
+{% with tone = "info" %}{% include "partials/_toast.html" %}{% endwith %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Settings · Skipwise{% endblock %}
+{% block crumbs %}
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a href="/" class="crumb-home">Profiles</a><span class="crumb-sep" aria-hidden="true">/</span><strong>Settings</strong>
+</nav>
+{% endblock %}
+{% block content %}
+<section class="settings-page">
+  <h1 class="page-title">Settings</h1>
+  <p class="section-sub">The AI connection behind the analysts and build kits. Changes apply at once, with no restart.</p>
+  {% include "partials/_ai_settings.html" %}
+</section>
+{% endblock %}

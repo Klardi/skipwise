@@ -740,3 +740,42 @@ form.htmx-request button[type="submit"] { opacity: 0.6; cursor: progress; }
 @keyframes flash { from { box-shadow: 0 0 0 4px var(--ring); } to { box-shadow: 0 0 0 0 transparent; } }
 @keyframes toast-in { from { opacity: 0; translate: 0 8px; } }
 @keyframes toast-out { to { opacity: 0; translate: 0 8px; visibility: hidden; } }
+
+/* ---------- settings (D22, D23) ---------- */
+.settings-link { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-full); color: var(--fg-muted); border: 1px solid var(--border); }
+.settings-link:hover { color: var(--fg); background: var(--surface-2); border-color: var(--border-strong); }
+.sim-settings { display: block; margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--border); font-size: var(--t-sm); font-weight: 550; }
+.settings-page { max-width: 760px; margin: 0 auto; display: grid; gap: var(--s2); }
+.settings-stack { display: grid; gap: var(--s4); margin-top: var(--s3); }
+.conn-status { display: inline-flex; align-items: center; gap: var(--s2); padding: 4px 12px; border-radius: var(--r-full); font-size: var(--t-sm); font-weight: 600; background: var(--success-soft); color: var(--success); }
+.conn-none, .conn-off { background: var(--surface-2); color: var(--fg-muted); }
+.conn-none .agent-dot, .conn-off .agent-dot { background: var(--fg-subtle); box-shadow: 0 0 0 3px var(--surface-3); }
+.settings-rows { display: grid; gap: 0; margin: 0 0 var(--s4); border: 1px solid var(--border); border-radius: var(--r-md); }
+.settings-rows > div { display: grid; grid-template-columns: 120px 1fr; gap: var(--s3); align-items: center; padding: var(--s3) var(--s4); }
+.settings-rows > div + div { border-top: 1px solid var(--border); }
+.settings-rows dt { font-size: var(--t-sm); color: var(--fg-muted); font-weight: 550; }
+.settings-rows dd { margin: 0; display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; font-weight: 550; }
+.key-mask { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.08em; padding: 2px 8px; border-radius: var(--r-sm); background: var(--surface-2); }
+.key-change > summary { list-style: none; display: inline-flex; cursor: pointer; }
+.key-change > summary::-webkit-details-marker { display: none; }
+.key-change[open] > summary { margin-bottom: var(--s3); }
+.key-form { display: grid; gap: var(--s2); padding: var(--s4); border-radius: var(--r-md); background: var(--surface-2); }
+.key-row { display: flex; gap: var(--s2); }
+.key-row input { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+input[type="password"] { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); color: var(--fg); font: inherit; }
+input[type="password"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.key-remove { margin-top: var(--s3); }
+.danger-link { color: var(--danger); }
+.switch-row { display: grid; grid-template-columns: auto auto 1fr; gap: var(--s3); align-items: center; cursor: pointer; }
+.switch-row input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch { width: 40px; height: 22px; border-radius: var(--r-full); background: var(--surface-3); position: relative; transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: var(--e1); transition: transform .15s; }
+.switch-row input:checked + .switch { background: var(--accent); }
+.switch-row input:checked + .switch::after { transform: translateX(18px); }
+.switch-row input:focus-visible + .switch { outline: 2px solid var(--accent); outline-offset: 2px; }
+.switch-row strong { display: block; font-size: var(--t-sm); }
+.switch-row small { color: var(--fg-muted); font-size: var(--t-xs); }
+.model-options { display: grid; gap: var(--s1); border: 0; padding: 0; margin: 0; }
+.model-options legend { margin-bottom: var(--s2); }
+.protect-list { margin-top: var(--s3); }
+@media (max-width: 640px) { .key-row { flex-direction: column; } .settings-rows > div { grid-template-columns: 1fr; gap: 2px; } }

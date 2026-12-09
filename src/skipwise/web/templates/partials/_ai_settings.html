@@ -1,0 +1,95 @@
+{% from "partials/_macros.html" import oob_attr, post %}
+{# The AI connection (D22, D23). The key is never rendered: only conn.key_hint, the last
+   four characters behind a mask. The key field is behind "Replace key" once a key is set. #}
+{% set status = "live" if conn.live else ("off" if not conn.enabled else "none") %}
+<div id="ai-settings" class="settings-stack"{{ oob_attr(oob) }}>
+  <section class="card" aria-labelledby="conn-title">
+    <div class="card-head">
+      <div>
+        <h2 id="conn-title" class="card-title">Claude API connection</h2>
+        <p class="card-sub">Used by the three analysts and the build kits. Without it, the rule-based fallbacks answer.</p>
+      </div>
+      <span class="conn-status conn-{{ status }}" role="status">
+        <span class="agent-dot" aria-hidden="true"></span>
+        {% if status == "live" %}Connected · {{ conn.model }}{% elif status == "off" %}AI turned off{% else %}No key: rules only{% endif %}
+      </span>
+    </div>
+
+    <dl class="settings-rows">
+      <div>
+        <dt>API key</dt>
+        <dd>
+          {% if conn.key_hint %}
+          <code class="key-mask" aria-label="Saved key, ending in {{ conn.key_hint[-4:] }}">{{ conn.key_hint }}</code>
+          <span class="field-hint">Saved in .env · never shown in full</span>
+          {% else %}<span class="muted">Not set</span>{% endif %}
+        </dd>
+      </div>
+      <div><dt>Model</dt><dd>{{ conn.model }}</dd></div>
+    </dl>
+
+    {% if conn.shell_key %}
+    <p class="stale" role="note">ANTHROPIC_API_KEY is also set in the server's environment. After a restart it is used instead of the key saved here.</p>
+    {% endif %}
+
+    <details class="key-change"{% if not conn.key_hint %} open{% endif %}>
+      <summary class="btn btn-secondary btn-sm">{{ "Replace key" if conn.key_hint else "Add a key" }}</summary>
+      <form {{ post("/settings/key") }} hx-indicator="#key-busy" hx-disabled-elt="find button" class="key-form" autocomplete="off">
+        <label class="field" for="api-key">New API key
+          <span class="field-hint">Checked with Anthropic before it is saved. A key that fails never replaces the current one.</span>
+        </label>
+        <div class="key-row">
+          <input id="api-key" name="api_key" type="password" required minlength="20" maxlength="300"
+                 pattern="[A-Za-z0-9_\-]+" autocomplete="off" spellcheck="false" autocapitalize="off"
+                 placeholder="sk-ant-…" aria-describedby="key-privacy">
+          <button type="submit" class="btn">Verify and save</button>
+        </div>
+        <p id="key-busy" class="busy-line htmx-indicator" role="status"><span class="spinner" aria-hidden="true"></span>Checking the key with Anthropic…</p>
+        <p id="key-privacy" class="field-hint">Stored only in this project's .env (gitignored, readable by you only). Never sent back to the browser and never logged.</p>
+      </form>
+    </details>
+
+    {% if conn.key_hint %}
+    <form {{ post("/settings/key/remove") }} hx-confirm="Remove the saved API key? The rules answer until you add a new one." class="key-remove">
+      <button type="submit" class="link-btn danger-link">Remove key</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="ai-title">
+    <div class="card-head">
+      <div>
+        <h2 id="ai-title" class="card-title">AI behaviour</h2>
+        <p class="card-sub">Pick the model and switch the AI on or off. A new model is checked against your key first.</p>
+      </div>
+    </div>
+    <form {{ post("/settings/ai") }} hx-disabled-elt="find button" class="stack">
+      <label class="switch-row">
+        <input type="checkbox" name="enabled" value="true" role="switch"{% if conn.enabled %} checked{% endif %}>
+        <span class="switch" aria-hidden="true"></span>
+        <span><strong>Use the AI</strong><small>Off: every result comes from the rule-based fallbacks, at no cost.</small></span>
+      </label>
+      <fieldset class="model-options">
+        <legend class="field">Model</legend>
+        {% for name, note in conn.models.items() %}
+        <label class="sim-option">
+          <input type="radio" name="model" value="{{ name }}"{% if name == conn.model %} checked{% endif %}>
+          <strong>{{ name }}</strong>
+          <small>{{ note }}</small>
+        </label>
+        {% endfor %}
+      </fieldset>
+      <div><button type="submit" class="btn btn-secondary">Save AI settings</button></div>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="safe-title">
+    <h2 id="safe-title" class="card-title">How the key is protected</h2>
+    <ul class="bullets protect-list">
+      <li><strong>Masked:</strong> the page only ever receives the last 4 characters.</li>
+      <li><strong>Verified:</strong> a new key or model is checked with Anthropic before anything is saved.</li>
+      <li><strong>Local only:</strong> this page answers only on this computer, and only to Skipwise's own pages, so other websites can't change it.</li>
+      <li><strong>Out of git and logs:</strong> stored in the gitignored .env with owner-only permissions; logs say a key changed, never which.</li>
+    </ul>
+  </section>
+</div>

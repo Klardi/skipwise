@@ -86,3 +86,6 @@ One line per idiom that differs from JS or PHP, added in the commit that first u
 - `ThreadPoolExecutor().submit(fn, **kwargs)` returns a `Future`; `.result()` waits for it, like `await` on a `Promise`. Blocking I/O (an HTTP call) releases the GIL, so two LLM calls in threads really overlap, roughly `Promise.all`.
 - `rf"(?<![\w.]){re.escape(name)}(?!\w)"` is a raw f-string: no backslash escaping, plus interpolation. `re.escape` is PHP's `preg_quote`.
 - A subclass of a Pydantic model adds fields (`class TransferRun(AgentRun): finding: TransferView`), and validation covers the inherited ones too, unlike a plain PHP DTO subclass.
+- `case anthropic.APIStatusError(status_code=status):` matches a class *and* pulls out an attribute in one step; PHP's `match` can only compare values, so you'd need `instanceof` plus a read.
+- `os.open(path, flags, 0o600)` then `os.replace(temp, path)` writes a file with owner-only permissions and swaps it in atomically, like PHP's `rename()` over a temp file, but with the mode set at creation instead of a later `chmod()`.
+- `SecretStr` hides a value in `repr`, logs and errors (`**********`) until you call `.get_secret_value()`; PHP 8.2's `#[\SensitiveParameter]` does the same for stack traces only.
