@@ -7,6 +7,7 @@ from their current stack. An LLM writes the kit; when it can't, a template does 
 
 import json
 import logging
+from collections.abc import Sequence
 
 from skipwise.agent.fallback import KitTemplates, fallback_kit
 from skipwise.agent.llm import FailureKind, JsonLlm, LlmError, ask
@@ -21,7 +22,18 @@ logger = logging.getLogger(__name__)
 GOAL_TEXT_LIMIT = 2_000  # characters of the goal sent to the LLM
 
 
-def brief_for(step: PathStep, profile: SkillProfile, graph: SkillGraph) -> KitBrief:
+GOAL_STACK_LIMIT = 10
+
+
+def brief_for(
+    step: PathStep,
+    profile: SkillProfile,
+    graph: SkillGraph,
+    *,
+    goal_stack: Sequence[str] = (),
+) -> KitBrief:
+    """What a kit is written from. `goal_stack` names the goal's other skills, so the project
+    is built in the stack the developer is heading to, not the one they are leaving."""
     transfer = {t.skill_id for t in step.transfer}
     known = sorted(  # what transfers first, then the strongest skills
         profile.skills,
@@ -46,6 +58,7 @@ def brief_for(step: PathStep, profile: SkillProfile, graph: SkillGraph) -> KitBr
         years=profile.years_experience,
         goal_kind=goal.kind if goal else None,
         goal_text=goal.text[:GOAL_TEXT_LIMIT] if goal else "",
+        goal_stack=tuple(dict.fromkeys(n for n in goal_stack if n != step.name))[:GOAL_STACK_LIMIT],
     )
 
 
@@ -67,7 +80,11 @@ naming the skill;
 build in small steps and stop after each one so the developer can run and read it;
 3. ask the agent to explain each new idiom by comparing it with the developer's known stack;
 4. ask for tests, and leave one small part for the developer to write by hand;
-5. tell the agent not to add libraries without asking.
+5. tell the agent not to add libraries without asking;
+6. build the project in the goal's stack: the languages, frameworks and platforms in \
+"goal_stack" (for example Redis used from Python and FastAPI when the goal is a Python \
+role), never in the stack the developer is leaving. The known stack is only for \
+comparisons. Only when goal_stack names no language may the project use a known one.
 
 The checklist has 4 to 7 yes/no items the developer can verify: they can explain every \
 file, tests pass, the code is idiomatic for the new skill (not their old stack in new \
@@ -92,6 +109,7 @@ def _render_brief(brief: KitBrief) -> str:
         "strongest": [{"skill": k.name, "level": k.level.label} for k in brief.strongest],
         "years_experience": brief.years,
         "goal_kind": brief.goal_kind.value if brief.goal_kind else None,
+        "goal_stack": brief.goal_stack,
     }
     return (
         f"Write the build kit for this step.\n\n{json.dumps(facts, indent=1)}\n\n"

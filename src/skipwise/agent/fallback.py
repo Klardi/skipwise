@@ -20,7 +20,7 @@ from skipwise.domain.skills import SkillGraph
 from skipwise.domain.transfer import TransferVia
 
 PLACEHOLDERS = frozenset(
-    {"skill", "target", "start", "hours", "anchor", "known", "years", "goal", "needed_for"}
+    {"skill", "target", "start", "hours", "anchor", "known", "years", "goal", "needed_for", "stack"}
     | {"title", "project", "focus", "hand_written"}
 )
 GENERAL = "general"
@@ -117,6 +117,12 @@ def _values(brief: KitBrief) -> dict[str, str]:
         else f"(I'm at {brief.from_level.label} now)",
         "hours": str(brief.hours),
         "anchor": brief.anchor,
+        "stack": (
+            f"Build it with {join_names(brief.goal_stack[:4])}, the stack I'm moving to, "
+            "not the one I already know."
+            if brief.goal_stack
+            else "Keep the stack small and standard for this skill."
+        ),
         "known": join_names(tuple(k.name for k in brief.strongest[:3])) or "general programming",
         "years": str(brief.years),
         "goal": goal,

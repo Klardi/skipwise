@@ -5,6 +5,7 @@ the export always works: it uses stored kits and fills the rest from templates, 
 LLM call (and so no wait and no failure) at download time.
 """
 
+from collections.abc import Sequence
 from datetime import date
 from typing import NamedTuple
 
@@ -22,7 +23,7 @@ from skipwise.db.repository import ProfileId
 from skipwise.domain.levels import SkillLevel
 from skipwise.domain.path import PathStep
 from skipwise.domain.profile import SkillProfile
-from skipwise.domain.progress import StepNotFoundError
+from skipwise.domain.progress import StepNotFoundError, TrackedStep
 from skipwise.domain.skills import SkillId
 from skipwise.services import planner
 from skipwise.services.knowledge import Knowledge
@@ -44,6 +45,7 @@ class _Slot(NamedTuple):
     profile: SkillProfile
     step: PathStep
     stored: KitResult | None
+    goal_stack: tuple[str, ...]
 
 
 def _slot(session: Session, profile_id: ProfileId, skill_id: SkillId) -> _Slot:
@@ -53,7 +55,21 @@ def _slot(session: Session, profile_id: ProfileId, skill_id: SkillId) -> _Slot:
     if tracked is None:
         raise StepNotFoundError(skill_id)
     stored = repo.get_kits(session, profile_id).get(skill_id)
-    return _Slot(profile_id, profile, tracked.step, stored)
+    stack = _goal_stack(session, profile_id, profile, steps)
+    return _Slot(profile_id, profile, tracked.step, stored, stack)
+
+
+def _goal_stack(
+    session: Session,
+    profile_id: ProfileId,
+    profile: SkillProfile,
+    steps: Sequence[TrackedStep],
+) -> tuple[str, ...]:
+    """The goal's skills: what the panel read as must-haves and bonuses, then the path."""
+    panel = repo.get_panel(session, profile_id, profile.goal) if profile.goal else None
+    read = panel.understanding.finding.skills if panel else ()
+    names = [s.name for s in read if s.priority is not Priority.LEAVING]
+    return tuple(dict.fromkeys([*names, *(t.step.name for t in steps)]))
 
 
 def kit_for_step(
@@ -76,7 +92,8 @@ def rewrite_kit(
 def _write(session: Session, kb: Knowledge, llm: JsonLlm, slot: _Slot) -> StepKit:
     """Write a new kit and store it. A failed attempt never replaces a stored AI kit: the
     template kit is shown with the reason, and the AI kit stays for next time."""
-    result = write_kit(brief_for(slot.step, slot.profile, kb.graph), llm, kb.templates)
+    brief = brief_for(slot.step, slot.profile, kb.graph, goal_stack=slot.goal_stack)
+    result = write_kit(brief, llm, kb.templates)
     stored = slot.stored
     keep_stored = (
         result.source is KitSource.FALLBACK
@@ -112,8 +129,9 @@ def _stored_or_template(
         return stored
     profile = repo.get_profile(session, profile_id)
     category = kb.templates.describe(step.name)
+    stack = _goal_stack(session, profile_id, profile, repo.get_steps(session, profile_id))
     return KitResult(
-        kit=fallback_kit(brief_for(step, profile, kb.graph), kb.templates),
+        kit=fallback_kit(brief_for(step, profile, kb.graph, goal_stack=stack), kb.templates),
         source=KitSource.FALLBACK,
         reason=f"No AI kit written for this step yet; built from the {category} template.",
         from_level=step.from_level,

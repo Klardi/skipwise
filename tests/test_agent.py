@@ -407,3 +407,31 @@ def test_an_unexpected_client_error_still_ends_in_the_fallback(
     result = coach.kit_for_step(session, kb, BrokenLlm(), profile_id, FASTAPI).result
     assert result.source is KitSource.FALLBACK
     assert "failed unexpectedly" in result.reason
+
+
+class RecordingLlm(FakeLlm):
+    """Keeps what it was asked, to check what reaches the model."""
+
+    def __init__(self, *answers: RawCompletion) -> None:
+        super().__init__(*answers)
+        self.users: list[str] = []
+
+    @override
+    def complete_json(
+        self, *, system: str, user: str, schema: dict[str, Any], max_tokens: int
+    ) -> RawCompletion:
+        self.users.append(user)
+        return super().complete_json(system=system, user=user, schema=schema, max_tokens=max_tokens)
+
+
+def test_a_kit_is_built_in_the_goals_stack_not_the_one_being_left(kb: Knowledge) -> None:
+    """A Laravel developer heading to Python learns Redis from Python, not from PHP."""
+    stack = ("FastAPI", "Python", "PostgreSQL", "FastAPI")
+    brief = brief_for(fastapi_step(), PHP_DEV, kb.graph, goal_stack=stack)
+    assert brief.goal_stack == ("Python", "PostgreSQL")  # deduplicated, the step itself left out
+    llm = RecordingLlm(ok(KIT))
+    write_kit(brief, llm, kb.templates)
+    assert '"goal_stack"' in llm.users[0]
+    assert "Python" in llm.users[0]
+    template = fallback_kit(brief, kb.templates)
+    assert "Build it with Python and PostgreSQL, the stack I'm moving to" in template.prompt

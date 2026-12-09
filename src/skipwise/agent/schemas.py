@@ -37,6 +37,7 @@ class KitBrief(BaseModel):
     years: int
     goal_kind: GoalKind | None
     goal_text: str
+    goal_stack: tuple[str, ...] = ()  # the goal's other skills: where the project should be built
 
     @property
     def anchor(self) -> str:
